@@ -1,0 +1,20 @@
+layer,field,code,label,source,parent_field,parent_code
+Road_CLine,Sub_Class,01-01,Highway,example,,
+Road_CLine,Sub_Class,01-02,Main road,example,,
+Road_CLine,Sub_Class,01-03,Lane,example,,
+Road_CLine,Code,01-01,Highway,example,,
+Road_CLine,Code,01-02,Main road,example,,
+Road_CLine,Code,01-03,Lane,example,,
+BuildingFootprint,Class,1,Residential,example,,
+BuildingFootprint,Class,2,Commercial,example,,
+BuildingFootprint,Sub_Class,06-01,House,example,Class,1
+BuildingFootprint,Sub_Class,06-02,Apartment,example,Class,1
+BuildingFootprint,Sub_Class,07-01,Shop,example,Class,2
+BuildingFootprint,Sub_Class,07-02,Market,example,Class,2
+BuildingFootprint,Code,06-01,House,example,Class,1
+BuildingFootprint,Code,06-02,Apartment,example,Class,1
+BuildingFootprint,Code,07-01,Shop,example,Class,2
+BuildingFootprint,Code,07-02,Market,example,Class,2
+*,Cons_Mat,1,Pucca,example,,
+*,Cons_Mat,2,Semi-pucca,example,,
+*,Cons_Mat,3,Kutcha,example,,
