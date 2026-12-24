@@ -26,6 +26,14 @@ DEFAULTS = {"expected_crs": "EPSG:32643", "min_area": 1.0, "min_length": 0.1,
             "overlap_tol": 0.05, "point_tol": 0.05, "max_per_check": 500}
 
 
+def _lname(layer):
+    """GDB layer name from the source, so renamed layers (e.g. "Dehagam - Road_CLine") are still recognised."""
+    for part in layer.source().split("|")[1:]:
+        if part.lower().startswith("layername="):
+            return part.split("=", 1)[1]
+    return layer.name()
+
+
 def _blank(v):
     return v is None or v == NULL or (isinstance(v, str) and not v.strip())
 
@@ -70,7 +78,7 @@ def _schema_issues(layer, ref_path):
     """Compare field names/types/widths of `layer` with the same layer in the reference GDB."""
     out = []
     ds = ogr.Open(ref_path)
-    rl = ds.GetLayerByName(layer.name()) if ds else None
+    rl = ds.GetLayerByName(_lname(layer)) if ds else None
     if rl is None:
         return [("Layer not in reference GDB", "")]
     rd = rl.GetLayerDefn()
@@ -114,7 +122,8 @@ def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progr
     for n, lyr in enumerate(layers):
         if progress:
             progress(n, len(layers), lyr.name())
-        low = lyr.name().lower()
+        real = _lname(lyr)
+        low = real.lower()
         fields = list(lyr.fields())
         gdb = _gdb_of(lyr)
         lists, parents = _load_rows(csv_path or (form_setup.lists_csv_path(gdb) if gdb else None))
@@ -133,7 +142,7 @@ def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progr
         notnull = set()
         if "mandatory" in selected and gdb:
             ds = ogr.Open(gdb)
-            ol = ds.GetLayerByName(lyr.name()) if ds else None
+            ol = ds.GetLayerByName(real) if ds else None
             if ol is not None:
                 d = ol.GetLayerDefn()
                 for i in range(d.GetFieldCount()):
@@ -188,14 +197,14 @@ def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progr
                     add(lyr, fid, "code", codef, f"Code {c} does not equal Sub_Class {s}", where)
             if "lists" in selected and lists:
                 for f in fields:
-                    codes = _lookup(lists, lyr.name(), f.name())
+                    codes = _lookup(lists, real, f.name())
                     if not codes:
                         continue
                     v = ft[f.name()]
                     if _blank(v):
                         continue
                     sv = str(v).strip()
-                    par = _lookup(parents, lyr.name(), f.name())
+                    par = _lookup(parents, real, f.name())
                     if par and par[0] in fidx:
                         pv = ft[par[0]]
                         if _blank(pv):

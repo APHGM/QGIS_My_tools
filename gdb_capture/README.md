@@ -5,6 +5,7 @@ Capture and check features for a File Geodatabase (.gdb) in QGIS 3.28+ / QGIS 4 
 - **Open / Create GDB** - load any .gdb as grouped layers, or create an empty GDB that copies a template's schema and domains.
 - **Capture form** - dropdowns from GDB domains and a lists CSV, Class -> Sub_Class cascade, mandatory fields, defaults (survey date, area, length), ward lookup from a polygon layer, reuse of last value.
 - **Capture Palette** - one-click start per layer, autosave (default every 10 min), hotkeys Ctrl+Alt+1..9, 0 (resume), S (save), X (save and stop), D (palette).
+- **Standard style** - colour by Sub_Class, hollow polygons (raster shows through), different line styles and point symbols per class, Code labels; buttons "Set up loaded GDB layers" and "Apply standard style" work on layers dragged in from the Browser.
 - **Run QC** - checks loaded GDB layers (CRS, schema vs reference GDB, list values, Code = Sub_Class, mandatory fields, geometry, duplicates, overlaps) and writes a CSV report and a `QC_Errors` GeoPackage layer beside the GDB.
 
 ## Install

@@ -211,6 +211,8 @@ def add_layers_from_gdb(path, picked, root_name):
         if not lyr.isValid():
             continue
         form_setup.configure_layer(lyr, path, name)
+        from . import style
+        style.apply_style(lyr, path, name)
         QgsProject.instance().addMapLayer(lyr, False)
         parent = root
         if grp:
@@ -249,7 +251,29 @@ class GdbCapturePlugin:
                   self.stop_capture, "Save edits and stop editing the selected layer")
         self._add("Run QC", st.standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton),
                   self.open_qc, "Check loaded GDB layers: CRS, schema, dropdown values, mandatory fields, geometry")
+        self._add("Set up loaded GDB layers", st.standardIcon(QStyle.StandardPixmap.SP_BrowserReload),
+                  self.setup_loaded, "Apply the capture forms (dropdowns, defaults, mandatory fields) to GDB layers "
+                                     "already in the project, e.g. dragged in from the Browser")
+        self._add("Apply standard style", st.standardIcon(QStyle.StandardPixmap.SP_DesktopIcon),
+                  lambda: self.setup_loaded(forms=False),
+                  "Standard QC style on loaded GDB layers: colour by Sub_Class, hollow polygons, line styles, "
+                  "point symbols, Code labels")
         self._register_hotkeys()
+
+    def setup_loaded(self, forms=True):
+        from . import qc, style
+        n = 0
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.providerType() == "ogr" and qc._gdb_of(l) \
+                    and l.geometryType() != QgsWkbTypes.GeometryType.NullGeometry:
+                if forms:
+                    form_setup.configure_layer(l, qc._gdb_of(l), qc._lname(l))
+                style.apply_style(l, qc._gdb_of(l), qc._lname(l))
+                n += 1
+        what = "Capture forms and style" if forms else "Standard style"
+        self.iface.messageBar().pushMessage(
+            "GDB Capture", f"{what} applied to {n} layer(s). Save the project to keep them.",
+            level=Qgis.MessageLevel.Success, duration=8)
 
     def open_qc(self):
         from .qc_dialog import QcDialog

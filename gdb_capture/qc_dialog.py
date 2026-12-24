@@ -141,6 +141,8 @@ class QcDialog(QDialog):
         if n:
             vl = qc.to_layer(issues)
             if vl.featureCount():
+                from . import style
+                style.style_qc_layer(vl)
                 QgsProject.instance().addMapLayer(vl)
         self.status.setText(
             (f"{n} issue(s) found. " if n else "No issues found. ") + f"Report: {csvp}" +
