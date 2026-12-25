@@ -339,6 +339,8 @@ class GdbCapturePlugin:
         if not lyr.isEditable() and not lyr.startEditing():
             self.iface.messageBar().pushCritical("GDB Capture", f"Cannot edit {lyr.name()}. Is the GDB read-only or locked?")
             return
+        if form_setup.ensure_form(lyr):
+            self.iface.messageBar().pushInfo("GDB Capture", f"Capture form set up on '{lyr.name()}' (it had none in this project).")
         self.iface.setActiveLayer(lyr)
         # QGIS's Add Feature tool follows the layer's geometry type (point/line/polygon).
         self.iface.actionAddFeature().trigger()

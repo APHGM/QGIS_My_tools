@@ -144,6 +144,9 @@ class CapturePalette(QDockWidget):
         if lyr is None:
             return
         self.last_id = layer_id
+        from . import form_setup
+        if form_setup.ensure_form(lyr):
+            self.iface.messageBar().pushInfo("GDB Capture", f"Capture form set up on '{lyr.name()}' (it had none in this project).")
         self.iface.setActiveLayer(lyr)
         if not lyr.isEditable() and not lyr.startEditing():
             self.iface.messageBar().pushCritical("GDB Capture", f"Cannot edit '{lyr.name()}' (read-only or locked).")

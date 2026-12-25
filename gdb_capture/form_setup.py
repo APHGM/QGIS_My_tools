@@ -191,11 +191,37 @@ def configure_layer(layer, gdb_path, name):
     for c in (req, opt):
         if c.children():
             root.addChildElement(c)
+    cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppression.SuppressOff)   # always pop the form up
     layer.setEditFormConfig(cfg)
     apply_ward_lookup(layer)
     layer.setDisplayExpression(next((f.name() for f in layer.fields() if f.name().lower() in
                                      ("rd_name", "name", "code")), layer.fields()[0].name()))
     return layer
+
+
+def ensure_form(layer):
+    """Make sure a GDB layer has the capture form and its pop-up on before digitising.
+    Forms live in the QGIS project, not in the GDB, so a layer opened on another PC / in another
+    project (e.g. dragged in from the Browser) has none. Returns True if it had to be set up."""
+    from qgis.core import QgsVectorLayer
+    if not isinstance(layer, QgsVectorLayer) or layer.providerType() != "ogr":
+        return False
+    gdb = layer.source().split("|")[0]
+    if not gdb.lower().endswith(".gdb"):
+        return False
+    cfg = layer.editFormConfig()
+    ours = cfg.layout() == QgsEditFormConfig.EditorLayout.TabLayout and \
+        any(c.name() == "Required" for c in cfg.invisibleRootContainer().children())
+    suppressed = cfg.suppress() == QgsEditFormConfig.FeatureFormSuppression.SuppressOn
+    if ours and not suppressed:
+        return False
+    if not ours:
+        from . import qc
+        configure_layer(layer, gdb, qc._lname(layer))
+    else:
+        cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppression.SuppressOff)
+        layer.setEditFormConfig(cfg)
+    return True
 
 
 # ---- ward lookup -------------------------------------------------------------------------
