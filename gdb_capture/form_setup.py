@@ -191,7 +191,7 @@ def configure_layer(layer, gdb_path, name):
     for c in (req, opt):
         if c.children():
             root.addChildElement(c)
-    cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppression.SuppressOff)   # always pop the form up
+    cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppress.SuppressOff)   # always pop the form up
     layer.setEditFormConfig(cfg)
     apply_ward_lookup(layer)
     layer.setDisplayExpression(next((f.name() for f in layer.fields() if f.name().lower() in
@@ -212,14 +212,14 @@ def ensure_form(layer):
     cfg = layer.editFormConfig()
     ours = cfg.layout() == QgsEditFormConfig.EditorLayout.TabLayout and \
         any(c.name() == "Required" for c in cfg.invisibleRootContainer().children())
-    suppressed = cfg.suppress() == QgsEditFormConfig.FeatureFormSuppression.SuppressOn
+    suppressed = cfg.suppress() == QgsEditFormConfig.FeatureFormSuppress.SuppressOn
     if ours and not suppressed:
         return False
     if not ours:
         from . import qc
         configure_layer(layer, gdb, qc._lname(layer))
     else:
-        cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppression.SuppressOff)
+        cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppress.SuppressOff)
         layer.setEditFormConfig(cfg)
     return True
 
