@@ -83,6 +83,15 @@ def ensure_lists_layer(csv_path):
     return lyr
 
 
+LISTS_SIG = "gdb_capture/lists_sig"
+
+
+def _lists_sig(gdb_path):
+    """Which lists CSV (path + modified time) a layer form was built from."""
+    p = lists_csv_path(gdb_path)
+    return "%s|%s" % (p, os.path.getmtime(p) if p else 0)
+
+
 def configure_layer(layer, gdb_path, name):
     ds = gdal.OpenEx(gdb_path, gdal.OF_VECTOR)
     ogr_lyr = ds.GetLayerByName(name)
@@ -195,6 +204,7 @@ def configure_layer(layer, gdb_path, name):
             root.addChildElement(c)
     cfg.setSuppress(QgsEditFormConfig.FeatureFormSuppress.SuppressOff)   # always pop the form up
     layer.setEditFormConfig(cfg)
+    layer.setCustomProperty(LISTS_SIG, _lists_sig(gdb_path))
     apply_ward_lookup(layer)
     layer.setDisplayExpression(next((f.name() for f in layer.fields() if f.name().lower() in
                                      ("rd_name", "name", "code")), layer.fields()[0].name()))
@@ -215,9 +225,10 @@ def ensure_form(layer):
     ours = cfg.layout() == QgsEditFormConfig.EditorLayout.TabLayout and \
         any(c.name() in ("Required", "Details") for c in cfg.invisibleRootContainer().children())
     suppressed = cfg.suppress() == QgsEditFormConfig.FeatureFormSuppress.SuppressOn
-    if ours and not suppressed:
+    stale = layer.customProperty(LISTS_SIG, "") != _lists_sig(gdb)   # lists CSV changed since the form was built
+    if ours and not suppressed and not stale:
         return False
-    if not ours:
+    if not ours or stale:
         from . import qc
         configure_layer(layer, gdb, qc._lname(layer))
     else:
