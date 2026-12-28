@@ -175,9 +175,11 @@ def configure_layer(layer, gdb_path, name):
             cfg.setReuseLastValue(idx, True)
 
     # clean layout: mandatory fields first, then the rest, then geometry-derived/photo
+    # set the layout FIRST: it detaches cfg from the layer's shared copy; grabbing the root container
+    # before that would fill the layer's old copy and leave cfg (and the form) empty
+    cfg.setLayout(QgsEditFormConfig.EditorLayout.TabLayout)
     root = cfg.invisibleRootContainer()
     root.clear()
-    cfg.setLayout(QgsEditFormConfig.EditorLayout.TabLayout)
     req = QgsAttributeEditorContainer("Required", root)
     opt = QgsAttributeEditorContainer("Details", root)
     names = [layer.fields()[i].name().lower() for i in visible]
@@ -211,7 +213,7 @@ def ensure_form(layer):
         return False
     cfg = layer.editFormConfig()
     ours = cfg.layout() == QgsEditFormConfig.EditorLayout.TabLayout and \
-        any(c.name() == "Required" for c in cfg.invisibleRootContainer().children())
+        any(c.name() in ("Required", "Details") for c in cfg.invisibleRootContainer().children())
     suppressed = cfg.suppress() == QgsEditFormConfig.FeatureFormSuppress.SuppressOn
     if ours and not suppressed:
         return False
