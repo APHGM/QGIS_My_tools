@@ -20,10 +20,13 @@ CHECKS = [
     ("geometry", "Geometry is present, valid and not tiny/zero-length"),
     ("duplicates", "No duplicate geometries / points"),
     ("overlaps", "Building and land-use polygons do not overlap"),
+    ("bld_cut", "Each building sits inside ONE land-use polygon (cut the land use at buildings that straddle a boundary)"),
+    ("bld_class", "Building Class matches the land-use Class it sits in"),
+    ("lu_review", "Vacant land that contains buildings, is small, or is mostly surrounded by Residential (review list)"),
 ]
 OVERLAP_LAYERS = {"buildingfootprint", "ulu_poly"}
 DEFAULTS = {"expected_crs": "EPSG:32643", "min_area": 1.0, "min_length": 0.1,
-            "overlap_tol": 0.05, "point_tol": 0.05, "max_per_check": 500}
+            "overlap_tol": 0.05, "cut_tol": 1.0, "vac_small": 600.0, "point_tol": 0.05, "max_per_check": 500}
 
 
 def _lname(layer):
@@ -99,6 +102,146 @@ def _schema_issues(layer, ref_path):
         if n not in ref and n not in ("objectid", "shape_length", "shape_area", "shape"):
             out.append((f"Extra field {f.name()} not in reference", f.name()))
     return out
+
+
+def _norm_label(s):
+    """Compare class names across layers: case, dots, spaces and a trailing plural s are ignored."""
+    s = " ".join(str(s or "").lower().replace(".", " ").split())
+    return s[:-1] if s.endswith("s") else s
+
+
+def _building_vs_landuse(layers, selected, o, csv_path, add):
+    """Building footprints vs land use. bld_cut: a building must lie inside ONE land-use polygon, so the land use
+    has to be cut at the building when it straddles a boundary. bld_class: the building Class must equal the Class
+    of the land use it sits in (spec: buildings take the class of the land use they fall in)."""
+    from . import lists as lists_mod
+    bf = next((l for l in layers if _lname(l).lower() == "buildingfootprint"), None)
+    lu = next((l for l in layers if _lname(l).lower() == "ulu_poly"), None)
+    if bf is None or lu is None:
+        return
+    gdb = _gdb_of(bf) or _gdb_of(lu)
+    csv_lists = lists_mod.load_csv(csv_path or (form_setup.lists_csv_path(gdb) if gdb else None))
+
+    def label_map(layer_name):
+        return {c: _norm_label(l) for c, l in (lists_mod.lookup(csv_lists, layer_name, "class") or [])}
+
+    def field(lyr, name):
+        return next((f.name() for f in lyr.fields() if f.name().lower() == name), None)
+
+    bcls, bsub, ucls, usub = field(bf, "class"), field(bf, "sub_class"), field(lu, "class"), field(lu, "sub_class")
+    blab, ulab = label_map("BuildingFootprint"), label_map("ULU_POLY")
+    idx, geoms, attrs = QgsSpatialIndex(), {}, {}
+    for ft in lu.getFeatures():
+        g = ft.geometry()
+        if g is None or g.isNull() or g.isEmpty():
+            continue
+        f = QgsFeature(ft.id())
+        f.setGeometry(g)
+        idx.addFeature(f)
+        geoms[ft.id()] = g
+        attrs[ft.id()] = (ft[ucls] if ucls else None, ft[usub] if usub else None)
+
+    def cls_name(v, m):
+        return "" if _blank(v) else m.get(str(v).strip(), _norm_label(v))
+
+    for ft in bf.getFeatures():
+        g = ft.geometry()
+        if g is None or g.isNull() or g.isEmpty() or not g.isGeosValid():
+            continue
+        area, where = g.area(), _where(g)
+        parts = []
+        for oid in idx.intersects(g.boundingBox()):
+            if g.intersects(geoms[oid]):
+                a = g.intersection(geoms[oid]).area()
+                if a > 0:
+                    parts.append((a, oid))
+        parts.sort(reverse=True)
+        inside = sum(a for a, _ in parts)
+        bsc = ft[bsub] if bsub else ""
+        if "bld_cut" in selected:
+            big = [p for p in parts if p[0] > o["cut_tol"]]
+            if not parts:
+                add(bf, ft.id(), "bld_cut", "", f"Building ({bsc}) is not inside any land-use polygon", where)
+            elif len(big) >= 2:
+                add(bf, ft.id(), "bld_cut", "",
+                    f"Building ({bsc}) straddles {len(big)} land-use polygons ("
+                    + ", ".join(f"{a:.0f} sq m in feature {i}" for a, i in big[:4])
+                    + ") - cut the land use at the building", where)
+            elif area - inside > o["cut_tol"]:
+                add(bf, ft.id(), "bld_cut", "",
+                    f"{area - inside:.1f} sq m of the building ({bsc}) lies outside the land-use polygon", where)
+        if "bld_class" in selected and parts and bcls and ucls:
+            bc = cls_name(ft[bcls], blab)
+            uid = parts[0][1]
+            uc = cls_name(attrs[uid][0], ulab)
+            if bc and uc and bc != uc:
+                add(bf, ft.id(), "bld_class", bcls,
+                    f"Building class {ft[bcls]} ({bc}; {bsc}) but land use feature {uid} is {attrs[uid][0]} ({uc}; "
+                    f"{attrs[uid][1]}) - fix the building or the land use", where)
+
+
+def _landuse_review(layers, o, csv_path, add):
+    """Land-use polygons a reviewer will question (the client's 'Move to Residential/Government/Private Vacant'
+    comments): Vacant land that contains buildings, is small, or is mostly surrounded by Residential."""
+    from . import lists as lists_mod
+    lu = next((l for l in layers if _lname(l).lower() == "ulu_poly"), None)
+    if lu is None:
+        return
+    bf = next((l for l in layers if _lname(l).lower() == "buildingfootprint"), None)
+    gdb = _gdb_of(lu)
+    csv_lists = lists_mod.load_csv(csv_path or (form_setup.lists_csv_path(gdb) if gdb else None))
+    lab = {c: _norm_label(l) for c, l in (lists_mod.lookup(csv_lists, "ULU_POLY", "class") or [])}
+    cf = next((f.name() for f in lu.fields() if f.name().lower() == "class"), None)
+    sf = next((f.name() for f in lu.fields() if f.name().lower() == "sub_class"), None)
+    if cf is None:
+        return
+
+    def kind(v):
+        s = lab.get(str(v).strip(), _norm_label(v)) if not _blank(v) else ""
+        return "vacant" if "vacant" in s else "residential" if "residential" in s else s
+
+    polys = {}
+    idx = QgsSpatialIndex()
+    for ft in lu.getFeatures():
+        g = ft.geometry()
+        if g is None or g.isNull() or g.isEmpty():
+            continue
+        f = QgsFeature(ft.id())
+        f.setGeometry(g)
+        idx.addFeature(f)
+        polys[ft.id()] = (kind(ft[cf]), g, ft[sf] if sf else "")
+    bidx, bgeoms = QgsSpatialIndex(), {}
+    if bf is not None:
+        for ft in bf.getFeatures():
+            g = ft.geometry()
+            if g is None or g.isNull() or g.isEmpty():
+                continue
+            f = QgsFeature(ft.id())
+            f.setGeometry(g)
+            bidx.addFeature(f)
+            bgeoms[ft.id()] = g
+    for fid, (k, g, sub) in polys.items():
+        if k != "vacant":
+            continue
+        why = []
+        nb = sum(1 for bid in bidx.intersects(g.boundingBox())
+                 if g.intersects(bgeoms[bid]) and g.intersection(bgeoms[bid]).area() > o["cut_tol"])
+        if nb:
+            why.append(f"contains {nb} building(s)")
+        if g.area() < o["vac_small"]:
+            why.append(f"small ({g.area():.0f} sq m)")
+        edge = g.convertToType(QgsWkbTypes.GeometryType.LineGeometry)
+        if edge is not None and not edge.isNull() and edge.length() > 0:
+            shared = 0.0
+            for nid in idx.intersects(g.buffer(0.5, 4).boundingBox()):
+                if nid != fid and polys[nid][0] == "residential":
+                    shared += edge.intersection(polys[nid][1].buffer(0.3, 4)).length()
+            if shared / edge.length() > 0.5:
+                why.append(f"{100 * shared / edge.length():.0f}% of its edge touches Residential")
+        if why:
+            add(lu, fid, "lu_review", cf,
+                f"Vacant land ({sub}) " + ", ".join(why) + " - check: Residential Area/Colony, Government Asset "
+                "or genuine Private Vacant?", _where(g))
 
 
 def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progress=None):
@@ -236,6 +379,10 @@ def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progr
                         if a > o["overlap_tol"]:
                             add(lyr, fid, "overlaps", "", f"Overlaps feature {oid} by {a:.2f} sq m",
                                 _where(g.intersection(og)))
+    if "lu_review" in selected:
+        _landuse_review(layers, o, csv_path, add)
+    if selected & {"bld_cut", "bld_class"}:
+        _building_vs_landuse(layers, selected, o, csv_path, add)
     return issues
 
 
