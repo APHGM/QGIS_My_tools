@@ -1,0 +1,28 @@
+# Changelog - GDB Capture Tools
+
+Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip file name
+(`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
+
+## 0.3.1 - 2026-12-29
+- New **Help / User guide** (help.html) opened from the toolbar, the Plugins menu, the Open GDB window and the QC window; **About** shows the version; version shown in window titles.
+- Release zips are versioned (`gdb_capture_vX.Y.Z.zip`, kept in `releases/`) and this changelog is included in the plugin.
+
+## 0.3.0 - 2026-12-29
+- QC: new check **bld_cut** - building straddles two land-use polygons or lies outside land use (cut the land use at the building).
+- QC: new check **bld_class** - building Class must equal the Class of the land use it sits in.
+- QC: new check **lu_review** - review list of Vacant land that contains buildings, is small, or is mostly surrounded by Residential.
+
+## 0.2.4 - 2026-12-28
+- Capture forms are rebuilt automatically when the lists CSV changes (fixes missing dropdown entries such as Agricultural Land).
+
+## 0.2.3 - 2026-12-28
+- Fix: blank capture form on layers without "reuse last value" fields (Road_Poly, Administrative_Bnd_Poly).
+
+## 0.2.2 - 2026-12-25
+- Fix: wrong enum name for the form pop-up setting (error when loading layers).
+
+## 0.2.1 - 2026-12-25
+- Capture form and its pop-up are set up automatically when capture starts on a layer that has none (for example data captured on another PC).
+
+## 0.2.0 - 2026-12-24
+- First release: open/create GDB, capture forms, Capture Palette with autosave and hotkeys, standard style, Run QC.

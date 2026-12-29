@@ -7,6 +7,7 @@ from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, Q
 from qgis.gui import QgsMapLayerComboBox, QgsFieldComboBox
 from qgis.core import QgsMapLayerProxyModel, QgsProject, QgsVectorLayer, QgsWkbTypes, QgsMapLayerType, Qgis
 from . import gdb_utils, form_setup
+from . import help as help_mod
 
 MENU = "&GDB Capture Tools"
 
@@ -15,7 +16,7 @@ class GdbDialog(QDialog):
     def __init__(self, iface, parent=None):
         super().__init__(parent)
         self.iface = iface
-        self.setWindowTitle("GDB Capture Tools")
+        self.setWindowTitle(f"GDB Capture Tools v{help_mod.version()}")
         self.resize(640, 520)
         lay = QVBoxLayout(self)
         row = QHBoxLayout()
@@ -80,6 +81,9 @@ class GdbDialog(QDialog):
         self.new_btn.clicked.connect(self.create_gdb)
         act.addWidget(self.load_btn)
         act.addWidget(self.new_btn)
+        hb = QPushButton("Help")
+        hb.clicked.connect(lambda: help_mod.open_help("open"))
+        act.addWidget(hb)
         lay.addLayout(act)
 
     def _show_lists(self):
@@ -258,6 +262,10 @@ class GdbCapturePlugin:
                   lambda: self.setup_loaded(forms=False),
                   "Standard QC style on loaded GDB layers: colour by Sub_Class, hollow polygons, line styles, "
                   "point symbols, Code labels")
+        self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
+                  lambda: help_mod.open_help(), "Open the GDB Capture Tools user guide")
+        self._add("About / Version", st.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation),
+                  lambda: help_mod.about(self.iface.mainWindow()), "Show the plugin version")
         self._register_hotkeys()
 
     def setup_loaded(self, forms=True):

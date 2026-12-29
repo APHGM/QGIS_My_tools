@@ -9,7 +9,7 @@ Capture and check features for a File Geodatabase (.gdb) in QGIS 3.28+ / QGIS 4 
 - **Run QC** - checks loaded GDB layers (CRS, schema vs reference GDB, list values, Code = Sub_Class, mandatory fields, geometry, duplicates, overlaps) and writes a CSV report and a `QC_Errors` GeoPackage layer beside the GDB.
 
 ## Install
-Plugins -> Manage and Install Plugins -> Install from ZIP -> `gdb_capture.zip` (in the repository root), then restart QGIS.
+Plugins -> Manage and Install Plugins -> Install from ZIP -> the highest `releases/gdb_capture_vX.Y.Z.zip` in the repository (also copied to the team plugins folder). Open **Help** in the plugin for the user guide; release notes are in `CHANGELOG.md`, then restart QGIS.
 
 ## Dropdown lists CSV
 `attribute_lists.csv` columns: `layer,field,code,label,source,parent_field,parent_code`. A row set for a layer and field becomes a dropdown; layer `*` applies to any layer with that field; rows with `parent_field` and `parent_code` appear only when the parent field has that value (Class -> Sub_Class). `attribute_lists_example.csv` shows the format.

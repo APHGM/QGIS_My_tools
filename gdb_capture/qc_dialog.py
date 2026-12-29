@@ -5,13 +5,14 @@ from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPus
                                  QTableWidgetItem, QApplication, QDoubleSpinBox, QFormLayout, QMessageBox)
 from qgis.core import QgsProject, QgsVectorLayer, QgsWkbTypes, QgsMapLayerType, Qgis
 from . import qc, form_setup
+from . import help as help_mod
 
 
 class QcDialog(QDialog):
     def __init__(self, iface, parent=None):
         super().__init__(parent)
         self.iface = iface
-        self.setWindowTitle("GDB Capture - Run QC")
+        self.setWindowTitle(f"GDB Capture - Run QC (v{help_mod.version()})")
         self.resize(720, 640)
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel("<b>1. Layers to check</b> (GDB layers loaded in this project)"))
@@ -57,6 +58,9 @@ class QcDialog(QDialog):
         self.run = QPushButton("Run QC")
         self.run.clicked.connect(self.go)
         lay.addWidget(self.run)
+        hb = QPushButton("Help - what each check means")
+        hb.clicked.connect(lambda: help_mod.open_help("qc"))
+        lay.addWidget(hb)
         self.status = QLabel("")
         lay.addWidget(self.status)
         self.table = QTableWidget()

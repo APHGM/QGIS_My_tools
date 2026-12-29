@@ -4,7 +4,7 @@ qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Open any File Geodatabase as grouped layers, capture features with dropdown forms, autosave, hotkeys, and run QC checks on the result.
-version=0.3.0
+version=0.3.1
 author=GC Pilot
 email=
 about=Pick a .gdb (nothing hard-coded). Load its feature classes grouped as in the GDB with domains and aliases, create a new empty GDB that copies a template's schema/domains, and use the Start Capture button to begin digitising with the geometry type of the selected layer.
@@ -13,3 +13,11 @@ repository=https://github.com/APHGM/QGIS_My_tools
 tags=geodatabase,gdb,digitizing,capture,amrut
 category=Vector
 experimental=True
+homepage=https://github.com/APHGM/QGIS_My_tools
+changelog=0.3.1 Help guide, About/version, versioned zip and changelog
+    0.3.0 Building vs land-use QC checks (bld_cut, bld_class, lu_review)
+    0.2.4 Forms rebuild when the lists CSV changes
+    0.2.3 Fix blank capture form (Road_Poly, Administrative_Bnd_Poly)
+    0.2.2 Fix form pop-up enum error
+    0.2.1 Auto-setup of capture forms on layers from another PC
+    0.2.0 First release

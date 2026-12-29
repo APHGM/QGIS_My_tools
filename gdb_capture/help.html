@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GDB Capture Tools - User guide</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#222}
+h1{border-bottom:3px solid #1f4e78;padding-bottom:6px;color:#1f4e78} h2{margin-top:34px;color:#1f4e78;border-bottom:1px solid #ccc}
+h3{margin-bottom:4px} code,kbd{background:#f1f1f1;padding:1px 5px;border-radius:3px}
+table{border-collapse:collapse;width:100%;margin:10px 0} th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#1f4e78;color:#fff} .tip{background:#eaf3fb;border-left:4px solid #1f4e78;padding:8px 12px;margin:12px 0}
+.warn{background:#fff4e0;border-left:4px solid #e08a00;padding:8px 12px;margin:12px 0} nav a{margin-right:10px}
+</style></head><body>
+<h1>GDB Capture Tools - User guide</h1>
+<p>QGIS plugin for capturing features into a File Geodatabase (.gdb) and checking the result. Works in QGIS 3.28 and later, including QGIS 4.
+Check your version under <b>Help -> About</b> in the plugin, or in <code>metadata.txt</code>. Release notes: <code>CHANGELOG.md</code>.</p>
+<nav><a href="#install">Install</a><a href="#start">Quick start</a><a href="#open">Open / Create GDB</a><a href="#lists">Dropdown lists</a>
+<a href="#capture">Capture</a><a href="#style">Style</a><a href="#qc">Run QC</a><a href="#trouble">Troubleshooting</a><a href="#version">Versions</a></nav>
+
+<h2 id="install">1. Install and update</h2>
+<ol>
+<li>In QGIS: <b>Plugins -> Manage and Install Plugins -> Install from ZIP</b>, choose <code>gdb_capture_vX.Y.Z.zip</code> (use the highest version number), click <b>Install Plugin</b>.</li>
+<li>Restart QGIS. Tick <b>GDB Capture Tools</b> under <i>Installed</i> if it is not ticked.</li>
+<li>To update, install the newer zip the same way (it replaces the old one) and restart QGIS. Do this on every PC you capture on.</li>
+</ol>
+<p>You get a set of toolbar buttons and the menu <b>Plugins -> GDB Capture Tools</b>: Open / Create GDB, Capture Palette, Start Capture, Save &amp; Stop Capture, Run QC, Set up loaded GDB layers, Apply standard style, Help and About.</p>
+
+<h2 id="start">2. Quick start (for a normal capture day)</h2>
+<ol>
+<li>Click <b>Open / Create GDB</b>, browse to the <code>.gdb</code> folder, tick the layers you need, click <b>Load selected layers</b>.</li>
+<li>Check that the lists file named under <i>Use lists CSV</i> is the project's current <code>attribute_lists.csv</code> (see section 4).</li>
+<li>Open the <b>Capture Palette</b>. Click <b>Start polygon / line / point - layer name</b> and digitise on the map. Right-click to finish a line or polygon.</li>
+<li>Fill in the form that pops up and click <b>OK</b>. Required fields are in the <i>Required</i> tab.</li>
+<li>Edits are saved automatically every 10 minutes. Press <b>Save now</b> whenever you want, and <b>Save &amp; stop all</b> at the end of the day.</li>
+<li>Run <b>Run QC</b> before delivering (section 7) and fix what it reports.</li>
+</ol>
+<div class="tip">Save the QGIS project (<kbd>Ctrl+S</kbd>) once the layers are loaded. The capture forms and styles are stored in the project, not in the GDB.</div>
+
+<h2 id="open">3. Open / Create GDB</h2>
+<table>
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td>Browse</td><td>Choose the <code>.gdb</code> folder. Its layers appear grouped as in the GDB, with the geometry type and feature count.</td></tr>
+<tr><td>Select all / none, Hide empty</td><td>Tick the layers to load. <i>Hide empty</i> unticks layers with no features.</td></tr>
+<tr><td>Load selected layers</td><td>Adds the ticked layers to the project in groups, with capture forms and the standard style.</td></tr>
+<tr><td>Create new empty GDB from selected layers</td><td>Makes a new GDB with the same layers, fields and domains as the template you chose, and loads it ready for capture. Name the new GDB so it ends in <code>.gdb</code>.</td></tr>
+<tr><td>Ward lookup + Apply</td><td>Pick a ward polygon layer and its name field. Every <i>Ward</i> field is then filled automatically from where the new feature lies.</td></tr>
+</table>
+<p>If layers were dragged in from the QGIS Browser (or the project came from another PC), click <b>Set up loaded GDB layers</b> to give them the capture forms. The tool also does this by itself when you start capture on such a layer.</p>
+
+<h2 id="lists">4. Dropdown lists (attribute_lists.csv)</h2>
+<p>Dropdowns come from the GDB domains and from a lists CSV. The CSV takes priority. Columns: <code>layer, field, code, label, source, parent_field, parent_code</code>.</p>
+<ul>
+<li><b>Use lists CSV...</b> chooses the file. Alternatively save it as <code>&lt;gdb name&gt;.gdb.lists.csv</code> next to the GDB.</li>
+<li>Rows with <code>parent_field</code> and <code>parent_code</code> only appear when the parent has that value. This is how Sub_Class follows Class.</li>
+<li>Edit the CSV as text or in Excel's import dialog. Do not double-click it: Excel turns codes such as <code>07-01</code> into dates.</li>
+<li><b>Export dropdown lists (CSV)</b> builds a starting file from the GDB domains.</li>
+<li>After you change the CSV, just start capture again. The forms rebuild themselves when the file has changed.</li>
+</ul>
+<div class="warn">If a value is missing from a dropdown, it is missing from the CSV (or the wrong CSV is chosen). Add the row to the project's CSV. Do not type the value by hand.</div>
+
+<h2 id="capture">5. Capturing features</h2>
+<h3>Capture Palette</h3>
+<p>One button per layer. The filter box narrows the list (for example <i>road</i>). The green button is the layer you are capturing on.
+<b>Autosave every</b> N minutes can be switched on or off. <b>Save now</b> commits the edits. <b>Save &amp; stop all</b> commits and stops editing every layer.</p>
+<table>
+<tr><th>Hotkey</th><th>Action</th></tr>
+<tr><td><kbd>Ctrl+Alt+1</kbd> ... <kbd>9</kbd></td><td>Start capture on palette layer 1-9</td></tr>
+<tr><td><kbd>Ctrl+Alt+0</kbd></td><td>Resume the last layer</td></tr>
+<tr><td><kbd>Ctrl+Alt+S</kbd></td><td>Save now</td></tr>
+<tr><td><kbd>Ctrl+Alt+X</kbd></td><td>Save and stop all</td></tr>
+<tr><td><kbd>Ctrl+Alt+D</kbd></td><td>Show or hide the palette</td></tr>
+</table>
+<p>Hotkeys can be changed under <b>Settings -> Keyboard Shortcuts</b>.</p>
+<h3>The capture form</h3>
+<ul>
+<li><b>Required</b> tab: mandatory fields (cannot be left empty). <b>Details</b> tab: all other fields.</li>
+<li>Survey date, area and length fill themselves. <i>Code</i> follows <i>Sub_Class</i>: choose Class, then Sub_Class, and Code is filled.</li>
+<li>Locality, colony and similar fields remember the last value you used.</li>
+<li>If a save fails with "attempting to write null/empty field in non-nullable field", a required field was left empty on a new feature. Open the attribute table, find the new row (negative ID), fill it, and save again, or delete the empty row.</li>
+</ul>
+
+<h2 id="style">6. Standard style</h2>
+<p><b>Apply standard style</b> colours each layer by Sub_Class, makes polygons hollow so the imagery shows through, uses a different line style or point symbol per class, and labels features with their Code. It works on layers already in the project.</p>
+
+<h2 id="qc">7. Run QC</h2>
+<p>Click <b>Run QC</b>. Tick the layers to check (GDB layers loaded in the project) and the checks you want, set the expected CRS (default EPSG:32643), optionally a <i>reference GDB</i> with the correct schema, then <b>Run QC</b>.</p>
+<p><b>Results:</b> a table of OK / issue counts per layer and check; a CSV report and a GeoPackage saved next to the GDB (<code>&lt;gdb name&gt;_QC_&lt;date_time&gt;.csv/.gpkg</code>); and a <b>QC_Errors</b> point layer added to the project. Click an error point to read the explanation, then fix the feature and run QC again.</p>
+<table>
+<tr><th>Check</th><th>What it finds</th><th>How to fix</th></tr>
+<tr><td>crs</td><td>Layer is not in the expected coordinate system</td><td>Re-export in the correct CRS</td></tr>
+<tr><td>schema</td><td>Layers, fields or types differ from the reference GDB</td><td>Match the reference schema</td></tr>
+<tr><td>lists</td><td>Value is not in the dropdown list, or Sub_Class does not belong to its Class</td><td>Choose a valid value from the dropdown</td></tr>
+<tr><td>code</td><td>Code differs from Sub_Class</td><td>Set Code equal to Sub_Class</td></tr>
+<tr><td>mandatory</td><td>A required (NOT NULL) field is empty</td><td>Fill the field</td></tr>
+<tr><td>geometry</td><td>Empty, invalid, very small polygon or very short line</td><td>Redraw or delete the feature</td></tr>
+<tr><td>duplicates</td><td>Same geometry or point twice</td><td>Delete the duplicate</td></tr>
+<tr><td>overlaps</td><td>Buildings overlap each other, or land-use polygons overlap each other</td><td>Trim or merge the overlap</td></tr>
+<tr><td>bld_cut</td><td>A building straddles two land-use polygons, or lies outside land use</td><td>Cut the land-use polygon at the building</td></tr>
+<tr><td>bld_class</td><td>Building Class differs from the Class of the land use it sits in (for example a residential building in Vacant Land)</td><td>Correct the building class, or correct the land use</td></tr>
+<tr><td>lu_review</td><td>Vacant land that contains buildings, is small (under 600 sq m) or is mostly surrounded by Residential</td><td>Review on the imagery: Residential Area/Colony, Government Asset, or genuine Private Vacant</td></tr>
+</table>
+<div class="tip"><b>lu_review is a review list, not a pass/fail.</b> Many flagged polygons are correct. The tool cannot tell, for example, a Government Asset from Private Vacant land. Only a person looking at the imagery can. Missing features (buildings, culverts, manholes, temples and so on) are also not found by QC and must be checked on the imagery.</div>
+
+<h2 id="trouble">8. Troubleshooting</h2>
+<table>
+<tr><th>Problem</th><th>Cause and fix</th></tr>
+<tr><td>No form pops up after digitising</td><td>Layer has no capture form in this project (data from another PC or dragged in). Start capture from the palette: the form is set up automatically. Or click <b>Set up loaded GDB layers</b>. Also check <i>Layer Properties -> Attributes Form</i> that "Suppress attribute form pop-up" is off.</td></tr>
+<tr><td>Form is empty (only OK / Cancel)</td><td>Fixed in 0.2.3. Install the latest zip.</td></tr>
+<tr><td>A dropdown value is missing</td><td>Add it to the project's lists CSV and check <i>Use lists CSV</i> points to that file. Start capture again.</td></tr>
+<tr><td>"Could not commit changes ... non-nullable field"</td><td>See section 5: fill the required fields of the new feature.</td></tr>
+<tr><td>"Cannot edit layer. Is the GDB read-only or locked?"</td><td>Another user or program has the GDB open, or the folder is read-only. Close it elsewhere, then try again.</td></tr>
+<tr><td>QC finds nothing / a check is missing</td><td>The checks need the layer in the project. bld_cut, bld_class and lu_review need both <i>BuildingFootprint</i> and <i>ULU_POLY</i> ticked.</td></tr>
+<tr><td>Python error window appears</td><td>Copy the whole message and send it to the tool owner with the plugin version (Help -> About).</td></tr>
+</table>
+
+<h2 id="version">9. Versions and support</h2>
+<ul>
+<li>Every release is a zip named <code>gdb_capture_vX.Y.Z.zip</code>. The version is also in the tool windows and in Help -> About. Full history: <code>CHANGELOG.md</code>.</li>
+<li>Source code and releases: <a href="https://github.com/APHGM/QGIS_My_tools">github.com/APHGM/QGIS_My_tools</a>.</li>
+<li>When you report a problem, include the version, the layer name, what you clicked, and a screenshot of any error.</li>
+</ul>
+</body></html>
