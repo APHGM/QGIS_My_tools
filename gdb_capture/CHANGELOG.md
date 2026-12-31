@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.10 - 2026-12-31
+- **Edit feature (click)**: layers whose polygons or lines share a boundary with the picked feature (e.g. ULU_POLY, Road_Poly, BuildingFootprint, Cadastral) are switched to edit mode too, so with topological editing the shared vertices move together in every layer - no more editing each polygon separately.
+
 ## 0.3.9 - 2026-12-31
 - New **Delete feature (click)** tool (Ctrl+Alt+K): click a feature of any GDB layer, confirm in the dialog, and it is deleted and saved to the GDB.
 

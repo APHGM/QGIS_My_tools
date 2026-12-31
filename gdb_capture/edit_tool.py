@@ -71,6 +71,47 @@ class EditFeatureTool(QgsMapTool):
                     best = (d, rank, l, f)
         return best
 
+    @staticmethod
+    def _edge(g):
+        """Outline of a geometry: ring boundary for polygons, the line itself otherwise (None for points)."""
+        t = g.type()
+        if t == QgsWkbTypes.GeometryType.PolygonGeometry:
+            b = g.constGet().boundary()
+            return QgsGeometry(b) if b else None
+        if t == QgsWkbTypes.GeometryType.LineGeometry:
+            return g
+        return None
+
+    @staticmethod
+    def _shares_vertex(a, b, tol):
+        """True if a vertex of one outline lies on the other (a real shared boundary, not just a crossing)."""
+        for src, dst in ((a, b), (b, a)):
+            for v in src.vertices():
+                if dst.distance(QgsGeometry.fromPointXY(QgsPointXY(v.x(), v.y()))) <= tol:
+                    return True
+        return False
+
+    def touching_layers(self, lyr, geom):
+        """Other visible GDB layers whose polygon/line shares a boundary with `geom` (edge to edge, not merely
+        lying inside it). QGIS topological editing only moves neighbours that are in edit mode, so these layers
+        must be editable too."""
+        tol = 5e-7 if lyr.crs().isGeographic() else 0.05
+        mine = self._edge(geom)
+        if mine is None:
+            return []
+        out = []
+        box = geom.boundingBox().buffered(tol)
+        for l in self._candidates():
+            if l.id() == lyr.id() or l.geometryType() == QgsWkbTypes.GeometryType.PointGeometry:
+                continue
+            for f in l.getFeatures(QgsFeatureRequest().setFilterRect(box)):
+                g = f.geometry()
+                e = None if g.isNull() else self._edge(g)
+                if e is not None and e.distance(mine) <= tol and self._shares_vertex(e, mine, tol):
+                    out.append(l)
+                    break
+        return out
+
     def canvasReleaseEvent(self, e):
         pt = self.toMapCoordinates(e.pos())
         hit = self.pick(pt)
@@ -87,12 +128,18 @@ class EditFeatureTool(QgsMapTool):
                                             "Is the GDB open in ArcGIS or read-only?")
             return
         self._autosave_on(lyr)
+        also = []
+        for nb in self.touching_layers(lyr, feat.geometry()):      # neighbours in other layers move with it
+            if nb.isEditable() or nb.startEditing():
+                self._autosave_on(nb)
+                also.append(qc._lname(nb))
         enable_snapping()
         lyr.select(feat.id())
         self.iface.setActiveLayer(lyr)
         self.iface.actionVertexTool().trigger()
         bar.pushMessage("Edit feature", f"{qc._lname(lyr)} #{feat.id()} - drag its vertices; changes save to the GDB "
-                                        "automatically. Press 'Edit feature (click)' (Ctrl+Alt+E) to pick another.",
+                                        "automatically" + (f"; touching layers also editable: {', '.join(also)} (shared vertices move together)"
+                                           if also else "") + ". Press 'Edit feature (click)' (Ctrl+Alt+E) to pick another.",
                         level=Qgis.MessageLevel.Info, duration=6)
 
     # ---- autosave to GDB ----------------------------------------------------------------------
