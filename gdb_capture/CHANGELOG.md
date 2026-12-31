@@ -4,8 +4,8 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
-## 0.3.4 - 2026-12-31
-- New **Edit selected layer** button: makes the selected GDB layer editable, switches on snapping (all layers, vertex + segment) and topological editing, and activates the Vertex tool - for correcting existing boundaries.
+## 0.3.5 - 2026-12-31
+- New **Edit feature (click)** tool (Ctrl+Alt+E): click any visible feature of any GDB layer; its layer becomes editable, the feature is selected, snapping + topological editing switch on, the Vertex tool is activated, and every edit is saved to the GDB automatically. No need to select layers first.
 
 ## 0.3.3 - 2026-12-31
 - New **Label settings** button: choose what the map labels show - code, readable name, or any other field - plus order, text size and the scale labels appear at. The choice is remembered and used by "Apply standard style".

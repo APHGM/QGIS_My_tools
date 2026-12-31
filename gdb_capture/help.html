@@ -76,7 +76,7 @@ Check your version under <b>Help -> About</b> in the plugin, or in <code>metadat
 <li>If a save fails with "attempting to write null/empty field in non-nullable field", a required field was left empty on a new feature. Open the attribute table, find the new row (negative ID), fill it, and save again, or delete the empty row.</li>
 </ul>
 
-<p><b>Correcting existing geometry:</b> select the layer, press <b>Edit selected layer</b> (snapping and topological editing switch on, so shared boundaries move together), drag vertices, then save with the pencil or <b>Save &amp; Stop Capture</b>. Back up the GDB first.</p>
+<p><b>Correcting existing geometry:</b> press <b>Edit feature (click)</b> (Ctrl+Alt+E) and click the feature on the map - on its edge, line or point. Its layer becomes editable, snapping and topological editing switch on (shared boundaries move together) and the Vertex tool opens; drag the vertices. Edits are saved to the GDB automatically about 1.5 seconds after each change. Press the button again to pick another feature, from any layer. Back up the GDB first.</p>
 <h2 id="style">6. Standard style</h2>
 <p><b>Apply standard style</b> colours each layer by Sub_Class, makes polygons hollow so the imagery shows through, uses a different line style or point symbol per class, and labels features with their Code and readable name. It works on layers already in the project.</p>
 <p><b>Label settings</b> (toolbar) lets you choose what the labels show: Code, the readable name, or any other field; tick items, reorder them, set the text size and the scale at which labels appear, then press Apply. Your choice is remembered. Save the project to keep it.</p>

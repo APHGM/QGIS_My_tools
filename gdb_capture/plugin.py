@@ -262,9 +262,9 @@ class GdbCapturePlugin:
                   lambda: self.setup_loaded(forms=False),
                   "Standard QC style on loaded GDB layers: colour by Sub_Class, hollow polygons, line styles, "
                   "point symbols, Code labels")
-        self._add("Edit selected layer", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogContentsView),
-                  self.edit_layer, "Make the selected GDB layer editable with snapping + topological editing "
-                                   "on, and switch to the Vertex tool (to correct existing geometry)")
+        self._add("Edit feature (click)", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogContentsView),
+                  self.edit_feature, "Click any feature of any GDB layer to edit its vertices; "
+                                     "its layer is made editable and edits are saved to the GDB automatically (Ctrl+Alt+E)")
         self._add("Label settings", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView),
                   self.open_labels, "Choose what the map labels show: code, readable name, any other field")
         self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
@@ -288,45 +288,14 @@ class GdbCapturePlugin:
             "GDB Capture", f"{what} applied to {n} layer(s). Save the project to keep them.",
             level=Qgis.MessageLevel.Success, duration=8)
 
-    def edit_layer(self):
-        """One click: selected layer -> editable, snapping (all layers, vertex+segment) + topological editing on,
-        Vertex tool active. Save with 'Save & Stop Capture' (or the pencil)."""
-        lyr = self.iface.activeLayer()
-        if lyr is None or lyr.type() != QgsMapLayerType.VectorLayer:
-            self.iface.messageBar().pushWarning("GDB Capture", "Select a vector layer in the Layers panel first.")
-            return
-        if not lyr.isEditable() and not lyr.startEditing():
-            self.iface.messageBar().pushWarning(
-                "GDB Capture", f"Could not start editing '{lyr.name()}'. Is the GDB open in ArcGIS or read-only?")
-            return
-        from qgis.core import QgsSnappingConfig, QgsTolerance
-        proj = QgsProject.instance()
-        cfg = proj.snappingConfig()
-        cfg.setEnabled(True)
-        try:
-            cfg.setMode(QgsSnappingConfig.SnappingMode.AllLayers)
-            cfg.setType(QgsSnappingConfig.SnappingType.Vertex)
-            cfg.setTypeFlag(QgsSnappingConfig.SnappingTypes(QgsSnappingConfig.SnappingType.Vertex |
-                                                            QgsSnappingConfig.SnappingType.Segment))
-            cfg.setUnits(QgsTolerance.UnitType.Pixels)
-        except Exception:
-            try:
-                cfg.setMode(Qgis.SnappingMode.AllLayers)
-                cfg.setTypeFlag(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment)
-                cfg.setUnits(Qgis.MapToolUnit.Pixels)
-            except Exception:
-                pass
-        cfg.setTolerance(12)
-        proj.setSnappingConfig(cfg)
-        proj.setTopologicalEditing(True)
-        try:
-            self.iface.actionVertexTool().trigger()
-        except Exception:
-            pass
-        self.iface.messageBar().pushMessage(
-            "GDB Capture", f"Editing '{lyr.name()}': snapping + topological editing ON, Vertex tool active. "
-                           "Drag vertices; save with the pencil or Save && Stop Capture.",
-            level=Qgis.MessageLevel.Success, duration=8)
+    def edit_feature(self):
+        """Activate the click-to-edit tool (pick a feature on the map; layer + vertex tool + autosave follow)."""
+        from .edit_tool import EditFeatureTool, enable_snapping
+        if getattr(self, "edit_tool", None) is None:
+            self.edit_tool = EditFeatureTool(self.iface)
+        enable_snapping()
+        self.iface.mapCanvas().setMapTool(self.edit_tool)
+        self.iface.messageBar().pushInfo("Edit feature", "Click the feature you want to correct (on its edge, line or point).")
 
     def open_labels(self):
         from .label_dialog import LabelDialog
@@ -357,6 +326,7 @@ class GdbCapturePlugin:
         for n in range(1, 10):
             self._hotkey(f"GDB Capture: start palette layer {n}", f"Ctrl+Alt+{n}", lambda n=n: p.start_slot(n))
         self._hotkey("GDB Capture: resume last layer", "Ctrl+Alt+0", lambda: p.start_slot(0))
+        self._hotkey("GDB Capture: edit feature (click)", "Ctrl+Alt+E", self.edit_feature)
         self._hotkey("GDB Capture: save now", "Ctrl+Alt+S", lambda: p.save_now())
         self._hotkey("GDB Capture: save and stop all", "Ctrl+Alt+X", lambda: p.save_and_stop())
         self._hotkey("GDB Capture: show/hide palette", "Ctrl+Alt+D",
