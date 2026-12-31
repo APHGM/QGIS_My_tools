@@ -295,6 +295,16 @@ class GdbCapturePlugin:
                   lambda: help_mod.open_help(), "Open the GDB Capture Tools user guide")
         self._add("About / Version", st.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation),
                   lambda: help_mod.about(self.iface.mainWindow()), "Show the plugin version")
+        from . import instant_save
+        self.instant = instant_save.InstantSave(self.iface)
+        self.instant.start()
+        self.instant_action = QAction("Instant save (edits go to the GDB ~1.5 s after each change)",
+                                      self.iface.mainWindow())
+        self.instant_action.setCheckable(True)
+        self.instant_action.setChecked(instant_save.enabled())
+        self.instant_action.toggled.connect(instant_save.set_enabled)
+        self.iface.addPluginToMenu(MENU, self.instant_action)
+        self.actions.append(self.instant_action)
         self._register_hotkeys()
 
     def setup_loaded(self, forms=True):
@@ -383,6 +393,9 @@ class GdbCapturePlugin:
                      lambda: p.setVisible(not p.isVisible()))
 
     def unload(self):
+        if getattr(self, "instant", None):
+            self.instant.stop()
+            self.instant = None
         for a in getattr(self, "hotkeys", []):
             self.iface.unregisterMainWindowAction(a)
             self.iface.mainWindow().removeAction(a)

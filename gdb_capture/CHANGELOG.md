@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.19 - 2026-12-31
+- **Instant save**: every GDB layer in edit mode - however editing was started (pencil, Start Capture, the click tools) - is now saved to the GDB about 1.5 s after the last change (geometry, attribute, add or delete). Switch it off under Plugins > GDB Capture Tools > "Instant save". Note: once saved, QGIS Ctrl+Z can no longer undo that change, and "discard edits" cannot bring it back.
+
 ## 0.3.18 - 2026-12-31
 - QC geometry check: the error marker is now exactly on the problem. QGIS's internal validator reported segment intersections several metres off the polygon; QC now uses the exact GEOS position, and for the internal-only errors recomputes the spot from the two segments named in the message.
 - QC Issues list: an invalid-geometry error zooms to that spot at 1:120 and keeps a red circle on it until you pick another row (previously it zoomed out to the whole polygon).
