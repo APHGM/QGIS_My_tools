@@ -171,3 +171,50 @@ class EditAttributesTool(EditFeatureTool):
         self.iface.setActiveLayer(lyr)
         self.iface.openFeatureForm(lyr, lyr.getFeature(feat.id()), True)
         lyr.removeSelection()
+
+
+class DeleteFeatureTool(EditAttributesTool):
+    """Click a feature (same picking as Edit attributes) -> highlighted -> confirm -> deleted and saved to the GDB."""
+
+    def canvasReleaseEvent(self, e):
+        from qgis.PyQt.QtWidgets import QMessageBox
+        hit = self.pick(self.toMapCoordinates(e.pos()))
+        bar = self.iface.messageBar()
+        if hit is None:
+            bar.pushInfo("Delete feature", "No visible GDB feature under the click.")
+            return
+        _, _, lyr, feat = hit
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
+                l.removeSelection()
+        lyr.select(feat.id())                                     # yellow highlight while asking
+        f = lyr.getFeature(feat.id())
+        facts = []
+        for fld in ("Class", "Sub_class", "Code", "Name", "Descr"):
+            i = lyr.fields().lookupField(fld)
+            if i >= 0 and f.attribute(i) not in (None, ""):
+                facts.append(f"{lyr.fields().at(i).name()}: {f.attribute(i)}")
+        box = QMessageBox(self.iface.mainWindow())
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("Delete feature")
+        box.setText(f"Delete this feature from {qc._lname(lyr)}?")
+        box.setInformativeText(f"Feature id {feat.id()}\n" + "\n".join(facts) +
+                               "\n\nIt is removed from the GDB straight away and cannot be undone.")
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        ok = box.exec() == QMessageBox.StandardButton.Yes
+        if ok:
+            if not lyr.isEditable() and not lyr.startEditing():
+                bar.pushWarning("Delete feature", f"Could not start editing '{lyr.name()}'. "
+                                                  "Is the GDB open in ArcGIS or read-only?")
+                lyr.removeSelection()
+                return
+            lyr.deleteFeature(feat.id())
+            if lyr.commitChanges(False):
+                bar.pushSuccess("Delete feature", f"Deleted {qc._lname(lyr)} #{feat.id()} and saved to the GDB.")
+            else:
+                bar.pushCritical("Delete feature", "; ".join(lyr.commitErrors()[:2]))
+                lyr.rollBack()
+                lyr.startEditing()
+        lyr.removeSelection()
+        lyr.triggerRepaint()

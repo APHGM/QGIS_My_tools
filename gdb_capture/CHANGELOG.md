@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.9 - 2026-12-31
+- New **Delete feature (click)** tool (Ctrl+Alt+K): click a feature of any GDB layer, confirm in the dialog, and it is deleted and saved to the GDB.
+
 ## 0.3.8 - 2026-12-31
 - New **Edit attributes (click)** tool (Ctrl+Alt+A): click inside a polygon (or on a line / point) of any GDB layer and its capture form (dropdowns, mandatory fields) opens; OK saves to the GDB automatically. Small polygons (e.g. buildings) win over the larger land use beneath them.
 

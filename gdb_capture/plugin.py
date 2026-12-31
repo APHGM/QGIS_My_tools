@@ -268,6 +268,9 @@ class GdbCapturePlugin:
         self._add("Edit attributes (click)", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogInfoView),
                   self.edit_attributes, "Click a polygon, line or point of any GDB layer to open its attribute "
                                         "form (dropdowns) - OK saves to the GDB automatically (Ctrl+Alt+A)")
+        self._add("Delete feature (click)", st.standardIcon(QStyle.StandardPixmap.SP_TrashIcon),
+                  self.delete_feature, "Click a feature of any GDB layer, confirm, and it is deleted from the "
+                                       "GDB (Ctrl+Alt+K)")
         self._add("Label settings", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView),
                   self.open_labels, "Choose what the map labels show: code, readable name, any other field")
         self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
@@ -307,6 +310,13 @@ class GdbCapturePlugin:
         self.iface.mapCanvas().setMapTool(self.attr_tool)
         self.iface.messageBar().pushInfo("Edit attributes", "Click inside the polygon (or on the line / point) to edit its attributes.")
 
+    def delete_feature(self):
+        from .edit_tool import DeleteFeatureTool
+        if getattr(self, "del_tool", None) is None:
+            self.del_tool = DeleteFeatureTool(self.iface)
+        self.iface.mapCanvas().setMapTool(self.del_tool)
+        self.iface.messageBar().pushInfo("Delete feature", "Click the feature to delete (you will be asked to confirm).")
+
     def open_labels(self):
         from .label_dialog import LabelDialog
         if getattr(self, "lbldlg", None) is None:
@@ -338,6 +348,7 @@ class GdbCapturePlugin:
         self._hotkey("GDB Capture: resume last layer", "Ctrl+Alt+0", lambda: p.start_slot(0))
         self._hotkey("GDB Capture: edit feature (click)", "Ctrl+Alt+E", self.edit_feature)
         self._hotkey("GDB Capture: edit attributes (click)", "Ctrl+Alt+A", self.edit_attributes)
+        self._hotkey("GDB Capture: delete feature (click)", "Ctrl+Alt+K", self.delete_feature)
         self._hotkey("GDB Capture: save now", "Ctrl+Alt+S", lambda: p.save_now())
         self._hotkey("GDB Capture: save and stop all", "Ctrl+Alt+X", lambda: p.save_and_stop())
         self._hotkey("GDB Capture: show/hide palette", "Ctrl+Alt+D",
