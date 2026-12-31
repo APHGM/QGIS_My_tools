@@ -252,7 +252,7 @@ class GdbCapturePlugin:
         self._add("Start Capture", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder),
                   self.start_capture, "Start capturing features on the selected layer (point, line or polygon)")
         self._add("Save && Stop Capture", st.standardIcon(QStyle.StandardPixmap.SP_DialogSaveButton),
-                  self.stop_capture, "Save edits and stop editing the selected layer")
+                  self.stop_capture, "Save and stop editing on ALL layers being edited, then return to Pan (Ctrl+Alt+X)")
         self._add("Run QC", st.standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton),
                   self.open_qc, "Check loaded GDB layers: CRS, schema, dropdown values, mandatory fields, geometry")
         self._add("Set up loaded GDB layers", st.standardIcon(QStyle.StandardPixmap.SP_BrowserReload),
@@ -379,10 +379,8 @@ class GdbCapturePlugin:
         self.iface.messageBar().pushInfo("GDB Capture", f"Capturing {kind}s on '{lyr.name()}'. Click on the map to digitise.")
 
     def stop_capture(self):
-        lyr = self.iface.activeLayer()
-        if lyr is None or lyr.type() != QgsMapLayerType.VectorLayer or not lyr.isEditable():
-            return
-        if lyr.commitChanges():
-            self.iface.messageBar().pushSuccess("GDB Capture", f"Saved '{lyr.name()}'.")
-        else:
-            self.iface.messageBar().pushCritical("GDB Capture", "; ".join(lyr.commitErrors()))
+        """Save and stop editing on EVERY layer being edited (capture or click-edit), clear selections, back to Pan."""
+        self.palette.save_and_stop()
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
+                l.removeSelection()

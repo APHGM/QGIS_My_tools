@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.6 - 2026-12-31
+- **Save & Stop Capture** (and Ctrl+Alt+X) now saves and stops editing on every layer being edited (including click-edit layers), clears selections and returns to Pan.
+
 ## 0.3.5 - 2026-12-31
 - New **Edit feature (click)** tool (Ctrl+Alt+E): click any visible feature of any GDB layer; its layer becomes editable, the feature is selected, snapping + topological editing switch on, the Vertex tool is activated, and every edit is saved to the GDB automatically. No need to select layers first.
 
