@@ -262,6 +262,9 @@ class GdbCapturePlugin:
                   lambda: self.setup_loaded(forms=False),
                   "Standard QC style on loaded GDB layers: colour by Sub_Class, hollow polygons, line styles, "
                   "point symbols, Code labels")
+        self._add("Edit selected layer", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogContentsView),
+                  self.edit_layer, "Make the selected GDB layer editable with snapping + topological editing "
+                                   "on, and switch to the Vertex tool (to correct existing geometry)")
         self._add("Label settings", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView),
                   self.open_labels, "Choose what the map labels show: code, readable name, any other field")
         self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
@@ -283,6 +286,46 @@ class GdbCapturePlugin:
         what = "Capture forms and style" if forms else "Standard style"
         self.iface.messageBar().pushMessage(
             "GDB Capture", f"{what} applied to {n} layer(s). Save the project to keep them.",
+            level=Qgis.MessageLevel.Success, duration=8)
+
+    def edit_layer(self):
+        """One click: selected layer -> editable, snapping (all layers, vertex+segment) + topological editing on,
+        Vertex tool active. Save with 'Save & Stop Capture' (or the pencil)."""
+        lyr = self.iface.activeLayer()
+        if lyr is None or lyr.type() != QgsMapLayerType.VectorLayer:
+            self.iface.messageBar().pushWarning("GDB Capture", "Select a vector layer in the Layers panel first.")
+            return
+        if not lyr.isEditable() and not lyr.startEditing():
+            self.iface.messageBar().pushWarning(
+                "GDB Capture", f"Could not start editing '{lyr.name()}'. Is the GDB open in ArcGIS or read-only?")
+            return
+        from qgis.core import QgsSnappingConfig, QgsTolerance
+        proj = QgsProject.instance()
+        cfg = proj.snappingConfig()
+        cfg.setEnabled(True)
+        try:
+            cfg.setMode(QgsSnappingConfig.SnappingMode.AllLayers)
+            cfg.setType(QgsSnappingConfig.SnappingType.Vertex)
+            cfg.setTypeFlag(QgsSnappingConfig.SnappingTypes(QgsSnappingConfig.SnappingType.Vertex |
+                                                            QgsSnappingConfig.SnappingType.Segment))
+            cfg.setUnits(QgsTolerance.UnitType.Pixels)
+        except Exception:
+            try:
+                cfg.setMode(Qgis.SnappingMode.AllLayers)
+                cfg.setTypeFlag(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment)
+                cfg.setUnits(Qgis.MapToolUnit.Pixels)
+            except Exception:
+                pass
+        cfg.setTolerance(12)
+        proj.setSnappingConfig(cfg)
+        proj.setTopologicalEditing(True)
+        try:
+            self.iface.actionVertexTool().trigger()
+        except Exception:
+            pass
+        self.iface.messageBar().pushMessage(
+            "GDB Capture", f"Editing '{lyr.name()}': snapping + topological editing ON, Vertex tool active. "
+                           "Drag vertices; save with the pencil or Save && Stop Capture.",
             level=Qgis.MessageLevel.Success, duration=8)
 
     def open_labels(self):
