@@ -3,7 +3,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget,
                                  QListWidgetItem, QCheckBox, QLineEdit, QFileDialog, QTableWidget,
                                  QTableWidgetItem, QApplication, QDoubleSpinBox, QFormLayout, QMessageBox,
-                                 QComboBox, QAbstractItemView)
+                                 QComboBox, QAbstractItemView, QWidget)
 from qgis.core import (QgsProject, QgsVectorLayer, QgsWkbTypes, QgsMapLayerType, Qgis, QgsCoordinateTransform,
                        QgsGeometry, QgsPointXY)
 from . import qc, form_setup
@@ -16,7 +16,10 @@ class QcDialog(QDialog):
         self.iface = iface
         self.setWindowTitle(f"GDB Capture - Run QC (v{help_mod.version()})")
         self.resize(720, 640)
-        lay = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        self.setup = QWidget()                      # everything needed to START a run; hidden after a run
+        lay = QVBoxLayout(self.setup)
+        lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(QLabel("<b>1. Layers to check</b> (GDB layers loaded in this project)"))
         self.layers = QListWidget()
         lay.addWidget(self.layers, 2)
@@ -63,6 +66,17 @@ class QcDialog(QDialog):
         hb = QPushButton("Help - what each check means")
         hb.clicked.connect(lambda: help_mod.open_help("qc"))
         lay.addWidget(hb)
+        outer.addWidget(self.setup)
+        bar = QHBoxLayout()
+        self.toggle = QPushButton("▲ Hide settings")
+        self.toggle.clicked.connect(lambda: self.set_setup_visible(not self.setup.isVisible()))
+        self.rerun = QPushButton("Run QC again")
+        self.rerun.clicked.connect(self.go)
+        bar.addWidget(self.toggle)
+        bar.addWidget(self.rerun)
+        bar.addStretch()
+        outer.addLayout(bar)
+        lay = outer
         self.status = QLabel("")
         lay.addWidget(self.status)
         self.table = QTableWidget()
@@ -99,6 +113,10 @@ class QcDialog(QDialog):
         self.shown = []
         self.qc_layer = None
         self.refresh()
+
+    def set_setup_visible(self, vis):
+        self.setup.setVisible(vis)
+        self.toggle.setText("▲ Hide settings" if vis else "▼ Show settings (layers, checks, options)")
 
     def _tick(self, v):
         for i in range(self.layers.count()):
@@ -160,6 +178,7 @@ class QcDialog(QDialog):
         self.filter.blockSignals(False)
         self.render_issues()
         self._after_report(issues, layers)
+        self.set_setup_visible(False)               # after a run show only the results and the issue list
 
     def _located(self):
         return [i for i in self.issues if not (i["fid"] is None and i["detail"].startswith("more than"))]
