@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.12 - 2026-12-31
+- New **Shared vertices move together** on/off button (Ctrl+Alt+T). OFF = only the polygon you pick changes (neighbours snapped to the same vertex stay put) - use it to fix duplicate-vertex and geometry errors in a single polygon. ON (default) keeps shared boundaries joined.
+
 ## 0.3.11 - 2026-12-31
 - **Run QC** now has an **Issues** list under the summary table: click a row to zoom to (and select) the error, Prev/Next to walk through them, **Mark fixed** to remove an issue you have corrected, **Re-check** to let QC re-run and remove the ones that are really fixed. Filter by check. The summary counts and the QC_Errors map layer update as you go.
 

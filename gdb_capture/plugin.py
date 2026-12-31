@@ -271,6 +271,14 @@ class GdbCapturePlugin:
         self._add("Delete feature (click)", st.standardIcon(QStyle.StandardPixmap.SP_TrashIcon),
                   self.delete_feature, "Click a feature of any GDB layer, confirm, and it is deleted from the "
                                        "GDB (Ctrl+Alt+K)")
+        ta = self._add("Shared vertices move together", st.standardIcon(QStyle.StandardPixmap.SP_BrowserStop),
+                       self.toggle_topo, "ON: moving a shared vertex moves every snapped polygon (boundaries stay "
+                                         "joined). OFF: only the polygon you picked changes - use this to fix a "
+                                         "duplicate vertex or geometry error in one polygon (Ctrl+Alt+T)")
+        ta.setCheckable(True)
+        from .edit_tool import topo_on
+        ta.setChecked(topo_on())
+        self.topo_action = ta
         self._add("Label settings", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView),
                   self.open_labels, "Choose what the map labels show: code, readable name, any other field")
         self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
@@ -317,6 +325,15 @@ class GdbCapturePlugin:
         self.iface.mapCanvas().setMapTool(self.del_tool)
         self.iface.messageBar().pushInfo("Delete feature", "Click the feature to delete (you will be asked to confirm).")
 
+    def toggle_topo(self, *_):
+        from .edit_tool import topo_on, set_topo
+        on = not topo_on()
+        set_topo(on)
+        self.topo_action.setChecked(on)
+        self.iface.messageBar().pushInfo(
+            "GDB Capture", "Shared vertices MOVE TOGETHER (all snapped polygons follow)." if on else
+            "Shared vertices OFF: only the polygon you pick changes. Click it with Edit feature (click) again.")
+
     def open_labels(self):
         from .label_dialog import LabelDialog
         if getattr(self, "lbldlg", None) is None:
@@ -349,6 +366,7 @@ class GdbCapturePlugin:
         self._hotkey("GDB Capture: edit feature (click)", "Ctrl+Alt+E", self.edit_feature)
         self._hotkey("GDB Capture: edit attributes (click)", "Ctrl+Alt+A", self.edit_attributes)
         self._hotkey("GDB Capture: delete feature (click)", "Ctrl+Alt+K", self.delete_feature)
+        self._hotkey("GDB Capture: shared vertices on/off", "Ctrl+Alt+T", self.toggle_topo)
         self._hotkey("GDB Capture: save now", "Ctrl+Alt+S", lambda: p.save_now())
         self._hotkey("GDB Capture: save and stop all", "Ctrl+Alt+X", lambda: p.save_and_stop())
         self._hotkey("GDB Capture: show/hide palette", "Ctrl+Alt+D",

@@ -11,6 +11,19 @@ PICK_PX = 12
 SAVE_DELAY_MS = 1500
 
 
+def topo_on():
+    """User's choice: do shared vertices move together (True) or does only the picked polygon change (False)."""
+    from qgis.core import QgsSettings
+    v = QgsSettings().value("gdb_capture/topological", True)
+    return str(v).lower() not in ("false", "0")
+
+
+def set_topo(on):
+    from qgis.core import QgsSettings
+    QgsSettings().setValue("gdb_capture/topological", bool(on))
+    QgsProject.instance().setTopologicalEditing(bool(on))
+
+
 def enable_snapping():
     proj = QgsProject.instance()
     cfg = proj.snappingConfig()
@@ -29,7 +42,7 @@ def enable_snapping():
             pass
     cfg.setTolerance(12)
     proj.setSnappingConfig(cfg)
-    proj.setTopologicalEditing(True)
+    proj.setTopologicalEditing(topo_on())
 
 
 class EditFeatureTool(QgsMapTool):
@@ -129,17 +142,26 @@ class EditFeatureTool(QgsMapTool):
             return
         self._autosave_on(lyr)
         also = []
-        for nb in self.touching_layers(lyr, feat.geometry()):      # neighbours in other layers move with it
+        for nb in (self.touching_layers(lyr, feat.geometry()) if topo_on() else []):   # neighbours move with it
             if nb.isEditable() or nb.startEditing():
                 self._autosave_on(nb)
                 also.append(qc._lname(nb))
         enable_snapping()
         lyr.select(feat.id())
         self.iface.setActiveLayer(lyr)
-        self.iface.actionVertexTool().trigger()
-        bar.pushMessage("Edit feature", f"{qc._lname(lyr)} #{feat.id()} - drag its vertices; changes save to the GDB "
-                                        "automatically" + (f"; touching layers also editable: {', '.join(also)} (shared vertices move together)"
-                                           if also else "") + ". Press 'Edit feature (click)' (Ctrl+Alt+E) to pick another.",
+        if topo_on():
+            self.iface.actionVertexTool().trigger()
+        else:                                                       # only this layer's geometry can be touched
+            try:
+                self.iface.actionVertexToolActiveLayer().trigger()
+            except Exception:
+                self.iface.actionVertexTool().trigger()
+        msg = f"{qc._lname(lyr)} #{feat.id()} - drag its vertices; changes save to the GDB automatically"
+        if not topo_on():
+            msg += " - THIS POLYGON ONLY (shared vertices do not move)"
+        elif also:
+            msg += f"; touching layers also editable: {', '.join(also)} (shared vertices move together)"
+        bar.pushMessage("Edit feature", msg + ". Press 'Edit feature (click)' (Ctrl+Alt+E) to pick another.",
                         level=Qgis.MessageLevel.Info, duration=6)
 
     # ---- autosave to GDB ----------------------------------------------------------------------
