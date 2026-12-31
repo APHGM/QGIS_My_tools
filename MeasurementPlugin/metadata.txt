@@ -1,0 +1,9 @@
+[general]
+name=Layer Measurement
+qgisMinimumVersion=3.0
+qgisMaximumVersion=4.99
+description=Measure the total length or area of the active vector layer
+version=1.0.1
+author=QGIS Plugin
+category=Vector
+icon=icon.svg
