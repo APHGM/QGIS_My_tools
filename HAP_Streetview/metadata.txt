@@ -1,0 +1,29 @@
+[general]
+name=HAP_Streetview
+qgisMinimumVersion=3.0
+qgisMaximumVersion=4.99
+description=HAP_Streetview - Google Street View in one reusable window
+version=4.4
+author=Saccon Fabio 
+email=saccon@gisplan.it
+
+changelog = 
+	4.3 	Compatibility with QT5 and QT6
+	4.4 	Added the wms of google streetview that shows the coverage of the available streets - usually represented as blue lines in google maps. On clicking the plugins icon the wms si added as a new layer. After the users click in the canvas and streetview opened, the layer is erased in the layer tree again.
+			contribution of Thorsten Dunker) 
+
+about =Streetview allows you to open a web page with the Google Street View that highlights the part you have identified with two points (the base and target points) The target point is identified by dragging the base point
+
+
+
+tags=StreetView,Google
+
+homepage=https://github.com/saccon/streetview-plugin/#readme
+tracker=https://github.com/saccon/streetview-plugin
+repository=https://github.com/saccon/streetview-plugin
+icon=icon.png
+
+experimental=False
+category=Plugins
+deprecated=False
+supportsQt6=True
