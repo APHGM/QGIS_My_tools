@@ -286,7 +286,21 @@ class QcDialog(QDialog):
                 geom = QgsGeometry(f.geometry())
                 geom.transform(QgsCoordinateTransform(lyr.crs(), dest, QgsProject.instance()))
         small = geom is not None and max(geom.boundingBox().width(), geom.boundingBox().height()) < 80
-        if geom is not None and (small or i["point"] is None):
+        exact = i["point"] is not None and i["detail"].startswith("Invalid geometry")   # error at a spot: go to it
+        self._clear_marker()
+        if i["point"] is not None:
+            from qgis.gui import QgsVertexMarker
+            mc = QgsCoordinateTransform(i["crs"], dest, QgsProject.instance()).transform(QgsPointXY(i["point"]))
+            self._marker = QgsVertexMarker(canvas)
+            self._marker.setCenter(mc)
+            self._marker.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
+            self._marker.setColor(Qt.GlobalColor.red)
+            self._marker.setIconSize(26)
+            self._marker.setPenWidth(4)
+        if exact:
+            canvas.setCenter(mc)
+            canvas.zoomScale(120)
+        elif geom is not None and (small or i["point"] is None):
             rect = geom.boundingBox()
             rect.scale(2.5)                                           # some context around the feature
             canvas.setExtent(rect)
@@ -305,6 +319,19 @@ class QcDialog(QDialog):
                 canvas.flashGeometries([geom], dest)
         except Exception:
             pass
+
+    def _clear_marker(self):
+        m = getattr(self, "_marker", None)
+        if m is not None:
+            try:
+                self.iface.mapCanvas().scene().removeItem(m)
+            except Exception:
+                pass
+        self._marker = None
+
+    def closeEvent(self, e):
+        self._clear_marker()
+        super().closeEvent(e)
 
     def _drop(self, items):
         """Remove issues from the list and from the QC_Errors map layer."""
@@ -338,6 +365,7 @@ class QcDialog(QDialog):
             for l in QgsProject.instance().mapLayers().values():
                 if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
                     l.removeSelection()
+            self._clear_marker()
             self.status.setText("All issues cleared.")
 
     def recheck(self):

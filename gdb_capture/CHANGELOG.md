@@ -4,6 +4,10 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.18 - 2026-12-31
+- QC geometry check: the error marker is now exactly on the problem. QGIS's internal validator reported segment intersections several metres off the polygon; QC now uses the exact GEOS position, and for the internal-only errors recomputes the spot from the two segments named in the message.
+- QC Issues list: an invalid-geometry error zooms to that spot at 1:120 and keeps a red circle on it until you pick another row (previously it zoomed out to the whole polygon).
+
 ## 0.3.17 - 2026-12-31
 - Safety net: before the **Delete feature (click)** tool or the QC **Delete feature** button removes anything, the features are copied into `<gdb name>_Deleted_Features.gpkg` next to the GDB (one table per layer, with the time and the tool that deleted them). If the backup cannot be written, nothing is deleted. To undo: open that file in QGIS, select the feature, Ctrl+C, then Ctrl+V into the live layer in edit mode.
 

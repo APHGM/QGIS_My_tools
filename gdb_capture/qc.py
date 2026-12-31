@@ -2,11 +2,12 @@
 Pure checks (no GUI). run_qc() returns a list of issue dicts; write_report() saves CSV + GeoPackage."""
 import csv
 import os
+import re
 from collections import defaultdict
 from osgeo import ogr
 from qgis.core import (QgsGeometry, QgsFeatureRequest, QgsSpatialIndex, QgsPointXY, NULL, QgsVectorLayer,
                        QgsField, QgsFields, QgsFeature, QgsWkbTypes, QgsVectorFileWriter, QgsProject,
-                       QgsCoordinateTransformContext)
+                       QgsCoordinateTransformContext, Qgis)
 from qgis.PyQt.QtCore import QMetaType
 
 from . import form_setup
@@ -75,6 +76,32 @@ def _where(geom):
     if p is None or p.isNull():
         p = geom.centroid()
     return p.asPoint() if not p.isNull() else None
+
+
+def _locate_internal(g, what):
+    """QGIS's internal validator reports the position of a segment intersection only roughly (often metres away
+    from the geometry). Re-compute it from the two named segments so the marker sits exactly on the problem."""
+    m = re.search(r"segments (\d+) and (\d+) of line (\d+)", what or "")
+    if not m:
+        return None
+    a, b, n = (int(x) for x in m.groups())
+    try:
+        t = g.type()
+        if t == QgsWkbTypes.GeometryType.PolygonGeometry:
+            parts = g.asMultiPolygon() if g.isMultipart() else [g.asPolygon()]
+            rings = [r for poly in parts for r in poly]
+        else:
+            rings = g.asMultiPolyline() if g.isMultipart() else [g.asPolyline()]
+        r = rings[n]
+        sa = QgsGeometry.fromPolylineXY([r[a], r[a + 1]])
+        sb = QgsGeometry.fromPolylineXY([r[b], r[(b + 1) % len(r)]])
+        x = sa.intersection(sb)
+        if x is not None and not x.isEmpty():
+            return x.centroid().asPoint()
+        line = sa.shortestLine(sb)
+        return line.interpolate(line.length() / 2).asPoint()
+    except Exception:
+        return None
 
 
 def _schema_issues(layer, ref_path):
@@ -307,11 +334,17 @@ def run_qc(layers, selected, reference_gdb=None, csv_path=None, opts=None, progr
                 if g is None or g.isNull() or g.isEmpty():
                     add(lyr, fid, "geometry", "", "Missing or empty geometry", None)
                 else:
-                    errs = g.validateGeometry()
+                    errs = g.validateGeometry(Qgis.GeometryValidationEngine.Geos)    # exact error position
                     if errs:
                         e = errs[0]
                         add(lyr, fid, "geometry", "", f"Invalid geometry: {e.what()}",
                             e.where() if e.hasWhere() else where)
+                    else:                                                           # QGIS's stricter internal checks
+                        errs = g.validateGeometry(Qgis.GeometryValidationEngine.QgisInternal)
+                        if errs:
+                            e = errs[0]
+                            pt = _locate_internal(g, e.what()) or (e.where() if e.hasWhere() else where)
+                            add(lyr, fid, "geometry", "", f"Invalid geometry: {e.what()}", pt)
                     if polys and not errs and g.area() < o["min_area"]:
                         add(lyr, fid, "geometry", "", f"Very small polygon ({g.area():.2f} sq m)", where)
                     if lines and g.length() < o["min_length"]:
