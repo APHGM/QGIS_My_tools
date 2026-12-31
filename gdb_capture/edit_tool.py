@@ -5,7 +5,7 @@ from qgis.core import (QgsProject, QgsVectorLayer, QgsFeatureRequest, QgsGeometr
                        QgsRectangle, Qgis, QgsSnappingConfig, QgsTolerance)
 from qgis.gui import QgsMapTool
 
-from . import qc
+from . import qc, mfix
 
 PICK_PX = 12
 SAVE_DELAY_MS = 1500
@@ -173,12 +173,14 @@ class EditFeatureTool(QgsMapTool):
         t.setInterval(SAVE_DELAY_MS)
         t.timeout.connect(lambda l=lyr: self._save(l))
         self.timers[lyr.id()] = t
+        lyr.beforeCommitChanges.connect(lambda *_a, l=lyr: mfix.fix_nan_m(l))   # also covers the pencil's Save
         for sig in (lyr.geometryChanged, lyr.attributeValueChanged):
             sig.connect(lambda *_a, tm=t: tm.start())
 
     def _save(self, lyr):
         try:
             if lyr.isEditable() and lyr.isModified():
+                mfix.fix_nan_m(lyr)
                 if lyr.commitChanges(False):
                     self.iface.statusBarIface().showMessage(f"Saved {lyr.name()} to GDB", 3000)
                 else:

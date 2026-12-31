@@ -1,5 +1,6 @@
 """Dockable tool palette: one button per GDB layer (start point / line / polygon capture) + timed autosave."""
 import time
+from . import mfix
 from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtWidgets import (QDockWidget, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
                                  QLineEdit, QScrollArea, QSpinBox, QCheckBox, QFrame)
@@ -170,6 +171,7 @@ class CapturePalette(QDockWidget):
         saved, errors = [], []
         for l in self._editing():
             if l.isModified():
+                mfix.fix_nan_m(l)
                 if l.commitChanges(stop):
                     saved.append(l.name())
                 else:
