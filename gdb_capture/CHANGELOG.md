@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.22 - 2026-12-31
+- **Alt + left click** on the map makes the layer of the feature under the cursor the active layer and selects it in the Layers panel (groups open to show it), like Alt+click in MicroStation. Works with any map tool; the click is not passed on to the tool. Points and lines within 10 px win, otherwise the smallest polygon containing the click. Switch off under Plugins > GDB Capture Tools.
+
 ## 0.3.21 - 2026-12-31
 - Run QC now starts from a clean slate: the old summary table, issue list, highlight and the old **QC_Errors** map layer are removed before the new run (previously every run added another QC_Errors layer, and a run with no issues left the old one on the map).
 

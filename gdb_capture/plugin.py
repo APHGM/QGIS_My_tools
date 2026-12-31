@@ -295,6 +295,14 @@ class GdbCapturePlugin:
                   lambda: help_mod.open_help(), "Open the GDB Capture Tools user guide")
         self._add("About / Version", st.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation),
                   lambda: help_mod.about(self.iface.mainWindow()), "Show the plugin version")
+        from . import alt_pick
+        self.altpick = alt_pick.AltPick(self.iface)
+        self.alt_action = QAction("Alt + click on the map makes that feature's layer active", self.iface.mainWindow())
+        self.alt_action.setCheckable(True)
+        self.alt_action.setChecked(alt_pick.enabled())
+        self.alt_action.toggled.connect(alt_pick.set_enabled)
+        self.iface.addPluginToMenu(MENU, self.alt_action)
+        self.actions.append(self.alt_action)
         from . import instant_save
         self.instant = instant_save.InstantSave(self.iface)
         self.instant.start()
@@ -393,6 +401,9 @@ class GdbCapturePlugin:
                      lambda: p.setVisible(not p.isVisible()))
 
     def unload(self):
+        if getattr(self, "altpick", None):
+            self.altpick.remove()
+            self.altpick = None
         if getattr(self, "instant", None):
             self.instant.stop()
             self.instant = None
