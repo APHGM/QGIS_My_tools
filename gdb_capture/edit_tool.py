@@ -5,7 +5,7 @@ from qgis.core import (QgsProject, QgsVectorLayer, QgsFeatureRequest, QgsGeometr
                        QgsRectangle, Qgis, QgsSnappingConfig, QgsTolerance)
 from qgis.gui import QgsMapTool
 
-from . import qc, mfix
+from . import qc, mfix, recycle
 
 PICK_PX = 12
 SAVE_DELAY_MS = 1500
@@ -280,9 +280,15 @@ class DeleteFeatureTool(EditAttributesTool):
                                                   "Is the GDB open in ArcGIS or read-only?")
                 lyr.removeSelection()
                 return
+            saved = recycle.save_deleted(lyr, [lyr.getFeature(feat.id())], "Delete feature (click)")
+            if saved is None:
+                bar.pushCritical("Delete feature", "Could not write the backup of the deleted feature - nothing was deleted.")
+                lyr.removeSelection()
+                return
             lyr.deleteFeature(feat.id())
             if lyr.commitChanges(False):
-                bar.pushSuccess("Delete feature", f"Deleted {qc._lname(lyr)} #{feat.id()} and saved to the GDB.")
+                bar.pushSuccess("Delete feature", f"Deleted {qc._lname(lyr)} #{feat.id()} and saved to the GDB. "
+                                                  f"Backup copy: {saved}")
             else:
                 bar.pushCritical("Delete feature", "; ".join(lyr.commitErrors()[:2]))
                 lyr.rollBack()

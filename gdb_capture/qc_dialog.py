@@ -6,7 +6,7 @@ from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPus
                                  QComboBox, QAbstractItemView, QWidget)
 from qgis.core import (QgsProject, QgsVectorLayer, QgsWkbTypes, QgsMapLayerType, Qgis, QgsCoordinateTransform,
                        QgsGeometry, QgsPointXY)
-from . import qc, form_setup
+from . import qc, form_setup, recycle
 from . import help as help_mod
 
 
@@ -380,12 +380,18 @@ class QcDialog(QDialog):
         if box.exec() != QMessageBox.StandardButton.Yes:
             return
         from . import mfix
-        gone_keys = set()
+        gone_keys, backups = set(), set()
         for name, fids in per.items():
             lyr = self._gdb_layer(name)
             if lyr is None or (not lyr.isEditable() and not lyr.startEditing()):
                 self.status.setText(f"Could not edit {name} (GDB open in ArcGIS or read-only?).")
                 continue
+            backup = recycle.save_deleted(lyr, [f for f in (lyr.getFeature(x) for x in fids) if f.isValid()],
+                                          "QC issue list")
+            if backup is None:
+                self.status.setText(f"{name}: could not write the backup of the deleted features - nothing deleted.")
+                continue
+            backups.add(backup)
             lyr.deleteFeatures(list(fids))
             if lyr.commitChanges(False):
                 gone_keys |= {(name, f) for f in fids}
@@ -397,7 +403,7 @@ class QcDialog(QDialog):
         if done:
             self._drop(done)
             self.status.setText(f"Deleted {len(gone_keys) and sum(len(v) for v in per.values())} feature(s); "
-                                f"{len(self._located())} issue(s) left.")
+                                f"{len(self._located())} issue(s) left. Backup copy: {', '.join(sorted(backups))}")
 
     def set_location(self):
         """Give a point feature that has no geometry a location: click on the map."""

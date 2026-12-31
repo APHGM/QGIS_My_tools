@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.17 - 2026-12-31
+- Safety net: before the **Delete feature (click)** tool or the QC **Delete feature** button removes anything, the features are copied into `<gdb name>_Deleted_Features.gpkg` next to the GDB (one table per layer, with the time and the tool that deleted them). If the backup cannot be written, nothing is deleted. To undo: open that file in QGIS, select the feature, Ctrl+C, then Ctrl+V into the live layer in edit mode.
+
 ## 0.3.16 - 2026-12-31
 - QC **Issues** list: new **Delete feature** (deletes the features behind the selected issues from the GDB after confirmation - works for features with no geometry that cannot be clicked on the map) and **Set location...** (click the map to give a point feature with missing geometry its position; saved to the GDB).
 
