@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.16 - 2026-12-31
+- QC **Issues** list: new **Delete feature** (deletes the features behind the selected issues from the GDB after confirmation - works for features with no geometry that cannot be clicked on the map) and **Set location...** (click the map to give a point feature with missing geometry its position; saved to the GDB).
+
 ## 0.3.15 - 2026-12-31
 - New informative toolbar icons (database = Open/Create GDB, pencil = Start Capture, clipboard-check = Run QC, polygon with vertices = Edit feature, table+pencil = Edit attributes, trash can = Delete feature, linked polygons = Shared vertices, tag = Label settings, ? = Help, i = About). Icons are SVG files in `gdb_capture/icons/` - replace a file to change an icon.
 

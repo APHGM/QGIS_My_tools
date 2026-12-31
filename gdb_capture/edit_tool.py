@@ -289,3 +289,39 @@ class DeleteFeatureTool(EditAttributesTool):
                 lyr.startEditing()
         lyr.removeSelection()
         lyr.triggerRepaint()
+
+
+class SetLocationTool(QgsMapTool):
+    """One click: sets the location of a point feature that has no geometry (M/Z filled with 0) and saves it."""
+
+    def __init__(self, iface, layer, fid, done):
+        super().__init__(iface.mapCanvas())
+        from qgis.PyQt.QtCore import Qt
+        self.iface, self.layer, self.fid, self.done = iface, layer, fid, done
+        self.setCursor(Qt.CursorShape.CrossCursor)
+
+    def canvasReleaseEvent(self, e):
+        from qgis.core import QgsPoint
+        p = self.toLayerCoordinates(self.layer, self.toMapCoordinates(e.pos()))
+        wt = self.layer.wkbType()
+        geom = QgsGeometry(QgsPoint(p.x(), p.y(), 0.0 if QgsWkbTypes.hasZ(wt) else float("nan"),
+                                    0.0 if QgsWkbTypes.hasM(wt) else float("nan")))
+        lyr = self.layer
+        if not lyr.isEditable() and not lyr.startEditing():
+            self.iface.messageBar().pushWarning("Set location", f"Could not start editing '{lyr.name()}'.")
+            return
+        lyr.changeGeometry(self.fid, geom)
+        mfix.fix_nan_m(lyr)
+        if lyr.commitChanges(False):
+            self.iface.messageBar().pushSuccess("Set location", f"{qc._lname(lyr)} #{self.fid} placed and saved.")
+            self.canvas().unsetMapTool(self)
+            self.done()
+        else:
+            self.iface.messageBar().pushCritical("Set location", "; ".join(lyr.commitErrors()[:2]))
+            lyr.rollBack()
+            lyr.startEditing()
+
+    def keyPressEvent(self, e):
+        from qgis.PyQt.QtCore import Qt
+        if e.key() == Qt.Key.Key_Escape:
+            self.canvas().unsetMapTool(self)

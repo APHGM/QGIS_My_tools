@@ -94,7 +94,8 @@ class QcDialog(QDialog):
         row.addWidget(self.autozoom)
         row.addStretch()
         for text, slot in (("◀ Prev", lambda: self.step(-1)), ("Next ▶", lambda: self.step(1)),
-                           ("Zoom", self.zoom_selected), ("Mark fixed", self.mark_fixed),
+                           ("Zoom", self.zoom_selected), ("Set location…", self.set_location),
+                           ("Delete feature", self.delete_selected), ("Mark fixed", self.mark_fixed),
                            ("Re-check", self.recheck)):
             b = QPushButton(text)
             b.clicked.connect(lambda _=False, f=slot: f())
@@ -356,3 +357,64 @@ class QcDialog(QDialog):
             self._drop(fixed)
         self.status.setText(f"Re-check done: {len(fixed)} fixed and removed, "
                             f"{len(self._located())} issue(s) left.")
+
+    # ---- fixes that need no click on the feature (it may have no geometry to click on) ---------------------
+    def delete_selected(self):
+        """Delete the features behind the selected issues from the GDB (after confirmation)."""
+        rows = self._rows()
+        items = [self.shown[r] for r in rows if self.shown[r]["fid"] is not None]
+        if not items:
+            return
+        per = {}
+        for i in items:
+            per.setdefault(i["layer"], set()).add(int(i["fid"]))
+        txt = "\n".join(f"{n}: {len(f)} feature(s)  (ids {', '.join(map(str, sorted(f)[:8]))}{'...' if len(f) > 8 else ''})"
+                        for n, f in per.items())
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("Delete features")
+        box.setText("Delete these features from the GDB?")
+        box.setInformativeText(txt + "\n\nThey are removed straight away and cannot be undone.")
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if box.exec() != QMessageBox.StandardButton.Yes:
+            return
+        from . import mfix
+        gone_keys = set()
+        for name, fids in per.items():
+            lyr = self._gdb_layer(name)
+            if lyr is None or (not lyr.isEditable() and not lyr.startEditing()):
+                self.status.setText(f"Could not edit {name} (GDB open in ArcGIS or read-only?).")
+                continue
+            lyr.deleteFeatures(list(fids))
+            if lyr.commitChanges(False):
+                gone_keys |= {(name, f) for f in fids}
+            else:
+                self.status.setText(f"{name}: {'; '.join(lyr.commitErrors()[:2])}")
+                lyr.rollBack()
+                lyr.startEditing()
+        done = [i for i in self.issues if (i["layer"], i["fid"]) in gone_keys]
+        if done:
+            self._drop(done)
+            self.status.setText(f"Deleted {len(gone_keys) and sum(len(v) for v in per.values())} feature(s); "
+                                f"{len(self._located())} issue(s) left.")
+
+    def set_location(self):
+        """Give a point feature that has no geometry a location: click on the map."""
+        rows = self._rows()
+        if len(rows) != 1:
+            self.status.setText("Select ONE issue (a point feature with missing geometry), then Set location.")
+            return
+        i = self.shown[rows[0]]
+        lyr = self._gdb_layer(i["layer"])
+        if lyr is None or i["fid"] is None or lyr.geometryType() != QgsWkbTypes.GeometryType.PointGeometry:
+            self.status.setText("Set location works for point layers only.")
+            return
+        from .edit_tool import SetLocationTool
+        self._loc_tool = SetLocationTool(self.iface, lyr, int(i["fid"]), lambda: self._location_done(i))
+        self.iface.mapCanvas().setMapTool(self._loc_tool)
+        self.status.setText(f"Click the map where {i['layer']} #{i['fid']} is located (Esc to cancel).")
+
+    def _location_done(self, issue):
+        self._drop([issue])
+        self.status.setText(f"Location set and saved. {len(self._located())} issue(s) left.")
