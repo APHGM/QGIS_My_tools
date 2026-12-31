@@ -178,6 +178,9 @@ class EditFeatureTool(QgsMapTool):
             sig.connect(lambda *_a, tm=t: tm.start())
 
     def _save(self, lyr):
+        from . import instant_save
+        if instant_save.RUNNING and instant_save.enabled():      # the global instant-save pass does it in one go
+            return
         try:
             if lyr.isEditable() and lyr.isModified():
                 mfix.fix_nan_m(lyr)

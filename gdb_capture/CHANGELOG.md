@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.20 - 2026-12-31
+- Instant save no longer freezes QGIS after a vertex move: a topological edit that touches several layers used to start one slow GDB write per layer back-to-back (each 0.3-1 s on the network drive). Now ONE timer waits 2 s after the last change, does nothing while the mouse button is held, then saves the changed layers one by one while keeping the window responsive ("Saving BuildingFootprint to GDB (2/3)..." in the status bar).
+
 ## 0.3.19 - 2026-12-31
 - **Instant save**: every GDB layer in edit mode - however editing was started (pencil, Start Capture, the click tools) - is now saved to the GDB about 1.5 s after the last change (geometry, attribute, add or delete). Switch it off under Plugins > GDB Capture Tools > "Instant save". Note: once saved, QGIS Ctrl+Z can no longer undo that change, and "discard edits" cannot bring it back.
 
