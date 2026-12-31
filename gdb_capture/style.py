@@ -36,28 +36,91 @@ def _field(layer, *names):
     return next((low[n] for n in names if n in low), None)
 
 
-def _label_expression(layer, lab, name, gdb_path):
-    """Label = code on line 1 + the readable name from the lists CSV on line 2, so QC while panning needs no
-    legend. Falls back to the plain code field when the CSV has no names for this layer."""
-    if not gdb_path:
-        return lab
+NAME_TOKEN = "@name"          # label part meaning "readable name from the lists CSV"
+DEFAULT_PARTS = ["Code", NAME_TOKEN]
+
+
+def label_prefs():
+    """User's label choices (Label settings dialog): (parts, font size, show at scale 1:N or closer)."""
+    from qgis.core import QgsSettings
+    st = QgsSettings()
+    raw = st.value("gdb_capture/label_parts", ",".join(DEFAULT_PARTS))
+    parts = [p for p in str(raw).split(",") if p.strip()]
+    return (parts, float(st.value("gdb_capture/label_size", 8)), float(st.value("gdb_capture/label_scale", 3000)))
+
+
+def save_label_prefs(parts, size, scale):
+    from qgis.core import QgsSettings
+    st = QgsSettings()
+    st.setValue("gdb_capture/label_parts", ",".join(parts))
+    st.setValue("gdb_capture/label_size", size)
+    st.setValue("gdb_capture/label_scale", scale)
+
+
+def _name_expression(layer, lab, name, gdb_path):
+    """map_get(map(code, readable name, ...), code) from the lists CSV, or None if the CSV has no names."""
+    if not gdb_path or not lab:
+        return None
     try:
         csv_lists = lists.load_csv(form_setup.lists_csv_path(gdb_path))
     except Exception:
-        return lab
+        return None
     ent = None
     for f in (lab, "Code", "Sub_Class", "Class"):
         ent = lists.lookup(csv_lists, name, f) if csv_lists else None
         if ent:
             break
     if not ent:
-        return lab
+        return None
     q = lambda t: "'" + str(t).replace("'", "''") + "'"
-    whens = ", ".join("%s, %s" % (q(c), q(l)) for c, l in ent if l and l != c)
-    if not whens:
-        return lab
-    fld = '"%s"' % lab.replace('"', '""')
-    return "%s || coalesce(char(10) || map_get(map(%s), %s), '')" % (fld, whens, fld)
+    pairs = ", ".join("%s, %s" % (q(c), q(l)) for c, l in ent if l and l != c)
+    if not pairs:
+        return None
+    return "map_get(map(%s), to_string(%s))" % (pairs, '"%s"' % lab.replace('"', '""'))
+
+
+def set_labels(layer, name=None, gdb_path=None, parts=None, size=None, scale=None):
+    """Label the layer with the chosen parts, one per line: field names and/or '@name' (readable name)."""
+    p0, s0, sc0 = label_prefs()
+    parts, size, scale = parts or p0, size or s0, scale or sc0
+    name = name or layer.name()
+    lab = _field(layer, "code", "sub_class", "class")
+    exprs = []
+    for part in parts:
+        if part == NAME_TOKEN:
+            e = _name_expression(layer, lab, name, gdb_path)
+        else:
+            f = _field(layer, part.lower())
+            e = 'to_string("%s")' % f.replace('"', '""') if f else None
+        if e:
+            exprs.append(e)
+    if not exprs:
+        layer.setLabelsEnabled(False)
+        layer.triggerRepaint()
+        return False
+    s = QgsPalLayerSettings()
+    s.fieldName = "array_to_string(array_filter(array(%s), @element IS NOT NULL AND @element <> ''), char(10))" \
+        % ", ".join(exprs)
+    s.isExpression = True
+    tf = QgsTextFormat()
+    tf.setFont(QFont("Arial", 8))
+    tf.setSize(size)
+    tf.setColor(QColor("#ffffff"))
+    buf = QgsTextBufferSettings()
+    buf.setEnabled(True)
+    buf.setSize(1.0)
+    buf.setColor(QColor("#000000"))
+    tf.setBuffer(buf)
+    s.setFormat(tf)
+    s.scaleVisibility = True
+    s.minimumScale = scale          # labels appear when zoomed in to 1:scale or closer
+    s.maximumScale = 1
+    if layer.geometryType() == QgsWkbTypes.GeometryType.LineGeometry:
+        s.placement = QgsPalLayerSettings.Placement.Line
+    layer.setLabeling(QgsVectorLayerSimpleLabeling(s))
+    layer.setLabelsEnabled(True)
+    layer.triggerRepaint()
+    return True
 
 
 def apply_style(layer, gdb_path=None, real_name=None):
@@ -94,28 +157,7 @@ def apply_style(layer, gdb_path=None, real_name=None):
         layer.setRenderer(QgsSingleSymbolRenderer(_symbol(gt, 0, QColor("#00e5ff"))))
         desc = "single symbol (no classes yet)"
 
-    lab = _field(layer, "code", "sub_class", "class")
-    if lab:
-        s = QgsPalLayerSettings()
-        s.fieldName = _label_expression(layer, lab, name, gdb_path)
-        s.isExpression = s.fieldName != lab
-        tf = QgsTextFormat()
-        tf.setFont(QFont("Arial", 8))
-        tf.setSize(8)
-        tf.setColor(QColor("#ffffff"))
-        buf = QgsTextBufferSettings()
-        buf.setEnabled(True)
-        buf.setSize(1.0)
-        buf.setColor(QColor("#000000"))
-        tf.setBuffer(buf)
-        s.setFormat(tf)
-        s.scaleVisibility = True
-        s.minimumScale = 3000          # labels appear when zoomed in to 1:3000 or closer
-        s.maximumScale = 1
-        if gt == QgsWkbTypes.GeometryType.LineGeometry:
-            s.placement = QgsPalLayerSettings.Placement.Line
-        layer.setLabeling(QgsVectorLayerSimpleLabeling(s))
-        layer.setLabelsEnabled(True)
+    set_labels(layer, name, gdb_path)
     layer.setOpacity(1.0)
     layer.triggerRepaint()
     return desc

@@ -262,6 +262,8 @@ class GdbCapturePlugin:
                   lambda: self.setup_loaded(forms=False),
                   "Standard QC style on loaded GDB layers: colour by Sub_Class, hollow polygons, line styles, "
                   "point symbols, Code labels")
+        self._add("Label settings", st.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView),
+                  self.open_labels, "Choose what the map labels show: code, readable name, any other field")
         self._add("Help / User guide", st.standardIcon(QStyle.StandardPixmap.SP_DialogHelpButton),
                   lambda: help_mod.open_help(), "Open the GDB Capture Tools user guide")
         self._add("About / Version", st.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation),
@@ -282,6 +284,14 @@ class GdbCapturePlugin:
         self.iface.messageBar().pushMessage(
             "GDB Capture", f"{what} applied to {n} layer(s). Save the project to keep them.",
             level=Qgis.MessageLevel.Success, duration=8)
+
+    def open_labels(self):
+        from .label_dialog import LabelDialog
+        if getattr(self, "lbldlg", None) is None:
+            self.lbldlg = LabelDialog(self.iface, self.iface.mainWindow())
+        self.lbldlg.refresh()
+        self.lbldlg.show()
+        self.lbldlg.raise_()
 
     def open_qc(self):
         from .qc_dialog import QcDialog

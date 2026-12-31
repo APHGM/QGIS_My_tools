@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.3 - 2026-12-31
+- New **Label settings** button: choose what the map labels show - code, readable name, or any other field - plus order, text size and the scale labels appear at. The choice is remembered and used by "Apply standard style".
+
 ## 0.3.2 - 2026-12-31
 - Standard style: map labels now show the **code and the readable name** (e.g. `28-01` / `Cropland`) from the lists CSV, so QC while panning needs no legend. Falls back to the code alone when the CSV has no names.
 
