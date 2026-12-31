@@ -36,6 +36,30 @@ def _field(layer, *names):
     return next((low[n] for n in names if n in low), None)
 
 
+def _label_expression(layer, lab, name, gdb_path):
+    """Label = code on line 1 + the readable name from the lists CSV on line 2, so QC while panning needs no
+    legend. Falls back to the plain code field when the CSV has no names for this layer."""
+    if not gdb_path:
+        return lab
+    try:
+        csv_lists = lists.load_csv(form_setup.lists_csv_path(gdb_path))
+    except Exception:
+        return lab
+    ent = None
+    for f in (lab, "Code", "Sub_Class", "Class"):
+        ent = lists.lookup(csv_lists, name, f) if csv_lists else None
+        if ent:
+            break
+    if not ent:
+        return lab
+    q = lambda t: "'" + str(t).replace("'", "''") + "'"
+    whens = ", ".join("%s, %s" % (q(c), q(l)) for c, l in ent if l and l != c)
+    if not whens:
+        return lab
+    fld = '"%s"' % lab.replace('"', '""')
+    return "%s || coalesce(char(10) || map_get(map(%s), %s), '')" % (fld, whens, fld)
+
+
 def apply_style(layer, gdb_path=None, real_name=None):
     """Categorized renderer + labels on `layer`. Returns a short description of what was applied."""
     gt = layer.geometryType()
@@ -73,7 +97,8 @@ def apply_style(layer, gdb_path=None, real_name=None):
     lab = _field(layer, "code", "sub_class", "class")
     if lab:
         s = QgsPalLayerSettings()
-        s.fieldName = lab
+        s.fieldName = _label_expression(layer, lab, name, gdb_path)
+        s.isExpression = s.fieldName != lab
         tf = QgsTextFormat()
         tf.setFont(QFont("Arial", 8))
         tf.setSize(8)

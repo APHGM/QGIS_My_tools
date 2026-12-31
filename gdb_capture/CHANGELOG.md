@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.2 - 2026-12-31
+- Standard style: map labels now show the **code and the readable name** (e.g. `28-01` / `Cropland`) from the lists CSV, so QC while panning needs no legend. Falls back to the code alone when the CSV has no names.
+
 - New **Help / User guide** (help.html) opened from the toolbar, the Plugins menu, the Open GDB window and the QC window; **About** shows the version; version shown in window titles.
 - Release zips are versioned (`gdb_capture_vX.Y.Z.zip`, kept in `releases/`) and this changelog is included in the plugin.
 
