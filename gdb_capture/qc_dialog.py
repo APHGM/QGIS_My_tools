@@ -154,6 +154,7 @@ class QcDialog(QDialog):
         ref = self.ref.text().strip() or None
         if "schema" in sel and not ref:
             sel.discard("schema")
+        self.reset_results()                          # new run: old table, issue list and QC_Errors layer go first
         self.run.setEnabled(False)
         self.run_opts = {"expected_crs": self.crs.text().strip(), "min_area": self.minarea.value(),
                          "overlap_tol": self.otol.value()}
@@ -166,6 +167,36 @@ class QcDialog(QDialog):
         finally:
             self.run.setEnabled(True)
         self.show_results(issues, layers, sel)
+
+    def reset_results(self):
+        """Empty the summary table and the issue list, drop the highlight and remove earlier QC_Errors layers."""
+        self._clear_marker()
+        self.issues, self.shown = [], []
+        self.table.clear()
+        self.table.setRowCount(0)
+        self.table.setColumnCount(0)
+        self.itable.setRowCount(0)
+        self.filter.blockSignals(True)
+        self.filter.clear()
+        self.filter.addItem("All checks", None)
+        self.filter.blockSignals(False)
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
+                l.removeSelection()
+        self.remove_qc_layers()
+        self.status.setText("Running QC…")
+        QApplication.processEvents()
+
+    def remove_qc_layers(self):
+        old = []
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.providerType() == "memory" and (
+                    l.customProperty("gdb_capture/qc_layer") or
+                    (l.name() == "QC_Errors" and l.fields().indexOf("check") >= 0 and l.fields().indexOf("feature_id") >= 0)):
+                old.append(l.id())
+        if old:
+            QgsProject.instance().removeMapLayers(old)
+        self.qc_layer = None
 
     def show_results(self, issues, layers, sel):
         self.issues, self.run_layers, self.run_sel = list(issues), list(layers), set(sel)
@@ -220,6 +251,7 @@ class QcDialog(QDialog):
             if vl.featureCount():
                 from . import style
                 style.style_qc_layer(vl)
+                vl.setCustomProperty("gdb_capture/qc_layer", True)
                 QgsProject.instance().addMapLayer(vl)
                 self.qc_layer = vl
         self.status.setText(

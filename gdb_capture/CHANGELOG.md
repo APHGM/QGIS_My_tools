@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.21 - 2026-12-31
+- Run QC now starts from a clean slate: the old summary table, issue list, highlight and the old **QC_Errors** map layer are removed before the new run (previously every run added another QC_Errors layer, and a run with no issues left the old one on the map).
+
 ## 0.3.20 - 2026-12-31
 - Instant save no longer freezes QGIS after a vertex move: a topological edit that touches several layers used to start one slow GDB write per layer back-to-back (each 0.3-1 s on the network drive). Now ONE timer waits 2 s after the last change, does nothing while the mouse button is held, then saves the changed layers one by one while keeping the window responsive ("Saving BuildingFootprint to GDB (2/3)..." in the status bar).
 
