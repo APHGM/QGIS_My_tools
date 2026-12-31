@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.15 - 2026-12-31
+- New informative toolbar icons (database = Open/Create GDB, pencil = Start Capture, clipboard-check = Run QC, polygon with vertices = Edit feature, table+pencil = Edit attributes, trash can = Delete feature, linked polygons = Shared vertices, tag = Label settings, ? = Help, i = About). Icons are SVG files in `gdb_capture/icons/` - replace a file to change an icon.
+
 ## 0.3.14 - 2026-12-31
 - Fix: editing an attribute (or geometry) of a feature in a measured (M) layer such as Communication_Pnt failed with "OGR error setting feature N: Cannot encode M value" when the feature had an empty (NaN) M value. Empty M is now set to 0 on the edited features just before saving (click-edit tools, palette autosave, Save & Stop and the pencil Save).
 

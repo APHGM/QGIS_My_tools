@@ -230,7 +230,17 @@ class GdbCapturePlugin:
         self.actions = []
         self.dlg = None
 
+    ICONS = {"Open / Create GDB": "open_gdb", "Capture Palette": "palette", "Start Capture": "start_capture",
+             "Save && Stop Capture": "save_stop", "Run QC": "qc", "Set up loaded GDB layers": "setup",
+             "Apply standard style": "style", "Edit feature (click)": "edit_feature",
+             "Edit attributes (click)": "edit_attr", "Delete feature (click)": "delete",
+             "Shared vertices move together": "topo", "Label settings": "labels", "Help / User guide": "help",
+             "About / Version": "about"}
+
     def _add(self, text, icon, slot, tip):
+        f = os.path.join(os.path.dirname(__file__), "icons", self.ICONS.get(text, "") + ".svg")
+        if text in self.ICONS and os.path.exists(f):
+            icon = QIcon(f)                       # informative custom icon; the standard one is the fallback
         a = QAction(icon, text, self.iface.mainWindow())
         a.setToolTip(tip)
         a.triggered.connect(slot)
