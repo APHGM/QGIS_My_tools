@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH. The version is in `metadata.txt`, in the zip 
 (`gdb_capture_vX.Y.Z.zip`) and in the title of the tool windows (Help -> About).
 
 ## 0.3.1 - 2026-12-29
+## 0.3.7 - 2026-12-31
+- Fix: Save & Stop via the Ctrl+Alt+X hotkey (and the palette button) left the edited feature selected/highlighted; every Save & Stop now clears all selections.
+
 ## 0.3.6 - 2026-12-31
 - **Save & Stop Capture** (and Ctrl+Alt+X) now saves and stops editing on every layer being edited (including click-edit layers), clears selections and returns to Pan.
 

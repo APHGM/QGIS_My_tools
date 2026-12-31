@@ -191,6 +191,9 @@ class CapturePalette(QDockWidget):
 
     def save_and_stop(self):
         self.save_now(stop=True)
+        for l in QgsProject.instance().mapLayers().values():      # leave nothing highlighted / selected
+            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
+                l.removeSelection()
         self.now_label.setText("Not capturing")
         for b in self.buttons.values():
             b.setStyleSheet("text-align:left; padding:4px;")

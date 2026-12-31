@@ -380,7 +380,4 @@ class GdbCapturePlugin:
 
     def stop_capture(self):
         """Save and stop editing on EVERY layer being edited (capture or click-edit), clear selections, back to Pan."""
-        self.palette.save_and_stop()
-        for l in QgsProject.instance().mapLayers().values():
-            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
-                l.removeSelection()
+        self.palette.save_and_stop()          # also clears selections
