@@ -117,3 +117,57 @@ class EditFeatureTool(QgsMapTool):
                         "Edit feature - save problem", f"{lyr.name()}: {'; '.join(lyr.commitErrors()[:2])}")
         except RuntimeError:
             pass                                                       # layer removed meanwhile
+
+
+class EditAttributesTool(EditFeatureTool):
+    """Click inside a polygon (or on a line / point) of any GDB layer -> its capture form (dropdowns, mandatory
+    fields) opens for editing; OK saves to the GDB automatically."""
+
+    def pick(self, pt):
+        tol = self.canvas().mapUnitsPerPixel() * PICK_PX
+        best = None                                   # (rank, size, layer, feature): points/lines first, then smallest polygon
+        for l in self._candidates():
+            p = self.toLayerCoordinates(l, pt)
+            pg = QgsGeometry.fromPointXY(p)
+            rect = QgsRectangle(p.x() - tol, p.y() - tol, p.x() + tol, p.y() + tol)
+            for f in l.getFeatures(QgsFeatureRequest().setFilterRect(rect)):
+                g = f.geometry()
+                if g.isNull():
+                    continue
+                if g.type() == QgsWkbTypes.GeometryType.PolygonGeometry:
+                    if not g.contains(pg):
+                        continue
+                    key = (2, g.area())
+                else:
+                    d = g.distance(pg)
+                    if d > tol:
+                        continue
+                    key = (0 if g.type() == QgsWkbTypes.GeometryType.PointGeometry else 1, d)
+                if best is None or key < best[:2]:
+                    best = key + (l, f)
+        return None if best is None else (best[1], best[0], best[2], best[3])
+
+    def canvasReleaseEvent(self, e):
+        hit = self.pick(self.toMapCoordinates(e.pos()))
+        bar = self.iface.messageBar()
+        if hit is None:
+            bar.pushInfo("Edit attributes", "No visible GDB feature under the click.")
+            return
+        _, _, lyr, feat = hit
+        if not lyr.isEditable() and not lyr.startEditing():
+            bar.pushWarning("Edit attributes", f"Could not start editing '{lyr.name()}'. "
+                                               "Is the GDB open in ArcGIS or read-only?")
+            return
+        from . import form_setup
+        try:
+            form_setup.ensure_form(lyr)
+        except Exception:
+            pass
+        self._autosave_on(lyr)
+        for l in QgsProject.instance().mapLayers().values():
+            if isinstance(l, QgsVectorLayer) and l.selectedFeatureCount():
+                l.removeSelection()
+        lyr.select(feat.id())
+        self.iface.setActiveLayer(lyr)
+        self.iface.openFeatureForm(lyr, lyr.getFeature(feat.id()), True)
+        lyr.removeSelection()
